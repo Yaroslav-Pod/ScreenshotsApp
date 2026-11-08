@@ -1,6 +1,5 @@
 <Project>
-  <!-- Shared settings imported automatically by every project under this folder.
-       Warnings-as-errors and stricter analyzers are switched on in T18, once the build is clean. -->
+  <!-- Shared settings imported automatically by every project under this folder. -->
   <PropertyGroup>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
