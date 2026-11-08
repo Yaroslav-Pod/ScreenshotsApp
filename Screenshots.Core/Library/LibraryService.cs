@@ -39,10 +39,24 @@ public sealed class LibraryService
     public async Task<IReadOnlyList<LibraryScreenshot>> GetScreenshotsAsync(CancellationToken cancellationToken = default)
     {
         var rows = await _images.GetScreenshotsAsync(cancellationToken);
-        return rows
-            .Select(row => new LibraryScreenshot(row.Id, row.Path, row.Size, DateTimeOffset.FromUnixTimeMilliseconds(row.Mtime)))
-            .ToList();
+        return rows.Select(ToScreenshot).ToList();
     }
+
+    /// <summary>One screenshot by id, or null when it is not in the library (any more).</summary>
+    public async Task<LibraryScreenshot?> GetScreenshotAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var row = await _images.GetScreenshotAsync(id, cancellationToken);
+        return row is null ? null : ToScreenshot(row);
+    }
+
+    private static LibraryScreenshot ToScreenshot(ImageRow row) => new(
+        row.Id,
+        row.Path,
+        row.Size,
+        DateTimeOffset.FromUnixTimeMilliseconds(row.Mtime),
+        (int?)row.Width,
+        (int?)row.Height,
+        row.ThumbPath);
 
     /// <summary>
     /// Walks every watched folder and reconciles it with the database by path, size and mtime.

@@ -21,6 +21,7 @@ using Screenshots.App.Services;
 using Screenshots.App.ViewModels;
 using Screenshots.Core;
 using Screenshots.Core.Abstractions;
+using Screenshots.Core.Pipeline;
 using Screenshots.Core.Storage;
 
 // To learn more about WinUI, the WinUI project structure,
@@ -59,6 +60,7 @@ namespace Screenshots.App
             services.AddSingleton<MainWindow>();
             services.AddSingleton<FolderPickerService>();
             services.AddSingleton<LibraryViewModel>();
+            services.AddSingleton<IndexingStatusViewModel>();
             return services.BuildServiceProvider();
         }
 
@@ -83,6 +85,12 @@ namespace Screenshots.App
                 await ShowDatabaseErrorAsync(ex);
                 return;
             }
+
+            // Created here, on the UI thread, before the work starts: it posts status updates back to the thread that made it.
+            _ = Services.GetRequiredService<IndexingStatusViewModel>();
+
+            // Picks up screenshots the last run did not finish. With nothing to do it ends at once.
+            Services.GetRequiredService<IndexingService>().Start();
 
             _window.NavigateToLibrary();
         }

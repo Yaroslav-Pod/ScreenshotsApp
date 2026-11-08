@@ -1,0 +1,164 @@
+using System.Globalization;
+using Dapper;
+using Screenshots.Core.Abstractions;
+
+namespace Screenshots.Core.Storage;
+
+/// <summary>All SQL for the <c>image_stage</c> table, which is the queue of background work.</summary>
+internal sealed class StageRepository
+{
+    private readonly Database _db;
+
+    public StageRepository(Database db)
+    {
+        _db = db;
+    }
+
+    /// <summary>Puts work that was running when the app stopped back in the queue.</summary>
+    public Task ResetInterruptedAsync(CancellationToken cancellationToken = default) =>
+        _db.WriteAsync(
+            (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+                "UPDATE image_stage SET status = @pending WHERE status = @processing",
+                new { pending = (int)StageState.Pending, processing = (int)StageState.Processing },
+                transaction,
+                cancellationToken: cancellationToken)),
+            cancellationToken);
+
+    /// <summary>
+    /// The newest screenshot (ties: highest id) that still has work for at least one of the
+    /// given stages, or null. Only available stages are passed in, so a missing model never
+    /// makes a screenshot look unfinished.
+    /// </summary>
+    public async Task<ImageRef?> FindNextAsync(
+        IReadOnlyList<StagePlan> availableStages,
+        int maxAttempts,
+        CancellationToken cancellationToken = default)
+    {
+        var (condition, parameters) = BuildNeedsWork(availableStages, maxAttempts);
+
+        using var connection = _db.OpenRead();
+        return await connection.QueryFirstOrDefaultAsync<ImageRef>(new CommandDefinition(
+            $"SELECT i.id AS Id, i.path AS Path FROM images i WHERE {condition} ORDER BY i.mtime DESC, i.id DESC LIMIT 1",
+            parameters,
+            cancellationToken: cancellationToken));
+    }
+
+    /// <summary>How many screenshots still have work for at least one of the given stages.</summary>
+    public async Task<int> CountRemainingAsync(
+        IReadOnlyList<StagePlan> availableStages,
+        int maxAttempts,
+        CancellationToken cancellationToken = default)
+    {
+        var (condition, parameters) = BuildNeedsWork(availableStages, maxAttempts);
+
+        using var connection = _db.OpenRead();
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            $"SELECT COUNT(*) FROM images i WHERE {condition}",
+            parameters,
+            cancellationToken: cancellationToken));
+    }
+
+    /// <summary>How many screenshots the library has; the denominator of the progress.</summary>
+    public async Task<int> CountImagesAsync(CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.OpenRead();
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT COUNT(*) FROM images",
+            cancellationToken: cancellationToken));
+    }
+
+    /// <summary>The queue rows of one screenshot, by stage name.</summary>
+    public async Task<IReadOnlyDictionary<string, StageRow>> GetRowsAsync(long imageId, CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.OpenRead();
+        var rows = await connection.QueryAsync<RawRow>(new CommandDefinition(
+            "SELECT stage AS Stage, version AS Version, status AS Status, attempts AS Attempts, last_error AS LastError FROM image_stage WHERE image_id = @imageId",
+            new { imageId },
+            cancellationToken: cancellationToken));
+
+        return rows.ToDictionary(
+            r => r.Stage,
+            r => new StageRow(r.Stage, (int)r.Version, (StageState)r.Status, (int)r.Attempts, r.LastError));
+    }
+
+    /// <summary>
+    /// Records the state of one screenshot in one stage. Failing counts an attempt; finishing clears
+    /// the count; moving to a different stage version starts counting again.
+    /// </summary>
+    public Task SetStateAsync(
+        long imageId,
+        string stage,
+        int version,
+        StageState state,
+        string? error,
+        CancellationToken cancellationToken = default) =>
+        _db.WriteAsync(
+            (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+                """
+                INSERT INTO image_stage (image_id, stage, version, status, attempts, last_error, updated_at)
+                VALUES (@imageId, @stage, @version, @status, CASE WHEN @status = @failed THEN 1 ELSE 0 END, @error, @now)
+                ON CONFLICT (image_id, stage) DO UPDATE SET
+                    attempts = CASE
+                        WHEN excluded.status = @done THEN 0
+                        WHEN image_stage.version <> excluded.version THEN (CASE WHEN excluded.status = @failed THEN 1 ELSE 0 END)
+                        WHEN excluded.status = @failed THEN image_stage.attempts + 1
+                        ELSE image_stage.attempts
+                    END,
+                    version = excluded.version,
+                    status = excluded.status,
+                    last_error = excluded.last_error,
+                    updated_at = excluded.updated_at
+                """,
+                new
+                {
+                    imageId,
+                    stage,
+                    version,
+                    status = (int)state,
+                    error,
+                    now = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                    done = (int)StageState.Done,
+                    failed = (int)StageState.Failed,
+                },
+                transaction,
+                cancellationToken: cancellationToken)),
+            cancellationToken);
+
+    // A stage is settled for a screenshot when its row is at least as new as the stage and is Done,
+    // or Failed with every attempt used. Anything else (no row, older version, Pending, Processing,
+    // Unavailable, Failed with attempts left) is work. The text is built from constants and the
+    // position in the list; the stage names and versions travel as parameters.
+    private static (string Condition, DynamicParameters Parameters) BuildNeedsWork(
+        IReadOnlyList<StagePlan> stages,
+        int maxAttempts)
+    {
+        var parameters = new DynamicParameters();
+        parameters.Add("maxAttempts", maxAttempts);
+        parameters.Add("done", (int)StageState.Done);
+        parameters.Add("failed", (int)StageState.Failed);
+
+        if (stages.Count == 0)
+        {
+            return ("0", parameters);
+        }
+
+        var conditions = new List<string>();
+        for (var index = 0; index < stages.Count; index++)
+        {
+            var n = index.ToString(CultureInfo.InvariantCulture);
+            parameters.Add("stage" + n, stages[index].Name);
+            parameters.Add("version" + n, stages[index].Version);
+            conditions.Add(
+                $"""
+                NOT EXISTS (
+                    SELECT 1 FROM image_stage s
+                    WHERE s.image_id = i.id AND s.stage = @stage{n} AND s.version >= @version{n}
+                      AND (s.status = @done OR (s.status = @failed AND s.attempts >= @maxAttempts)))
+                """);
+        }
+
+        return (string.Join(" OR ", conditions), parameters);
+    }
+
+    private sealed record RawRow(string Stage, long Version, long Status, long Attempts, string? LastError);
+}

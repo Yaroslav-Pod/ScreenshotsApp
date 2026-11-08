@@ -51,6 +51,15 @@
   <data name="ScanProgress.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Working on the library</value>
   </data>
+  <data name="IndexingProgressText" xml:space="preserve">
+    <value>Preparing thumbnails: {0} of {1}</value>
+  </data>
+  <data name="IndexingErrorText" xml:space="preserve">
+    <value>Background processing stopped: {0}</value>
+  </data>
+  <data name="IndexingProgressBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Preparing thumbnails</value>
+  </data>
   <data name="FoldersHeader.Text" xml:space="preserve">
     <value>Watched folders</value>
   </data>

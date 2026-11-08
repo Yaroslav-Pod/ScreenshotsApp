@@ -3,6 +3,7 @@
     x:Class="Screenshots.App.Views.LibraryPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:Screenshots.App.Converters"
     xmlns:vm="using:Screenshots.App.ViewModels">
 
     <!-- Rows: header, status, watched folders, screenshots (takes the rest). The screenshot list sits
@@ -42,6 +43,19 @@
                 x:Uid="ScanProgress"
                 IsIndeterminate="True"
                 Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+
+            <!-- Background work: hidden when idle. Text and bar share one visibility; the bar alone is hidden for an error. -->
+            <StackPanel Spacing="4" Visibility="{x:Bind IndexingStatus.IsVisible, Mode=OneWay}">
+                <TextBlock
+                    Text="{x:Bind IndexingStatus.Text, Mode=OneWay}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}" />
+                <ProgressBar
+                    x:Uid="IndexingProgressBar"
+                    Maximum="{x:Bind IndexingStatus.Maximum, Mode=OneWay}"
+                    Value="{x:Bind IndexingStatus.Value, Mode=OneWay}"
+                    Visibility="{x:Bind IndexingStatus.IsProgressVisible, Mode=OneWay}" />
+            </StackPanel>
             <InfoBar
                 IsOpen="{x:Bind ViewModel.IsMessageOpen, Mode=TwoWay}"
                 Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}"
@@ -78,11 +92,25 @@
                 <DataTemplate x:DataType="vm:ScreenshotItem">
                     <Grid Padding="0,4" ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <StackPanel>
+                        <!-- Decorative: the file name beside it says what the row is, so it is hidden from screen readers.
+                             The Border shows the placeholder fill until the picture exists, and rounds the picture's corners. -->
+                        <Border
+                            Width="64"
+                            Height="48"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                            CornerRadius="{StaticResource ControlCornerRadius}">
+                            <Image
+                                Source="{x:Bind conv:ThumbnailSource.FromPath(ThumbnailPath, ThumbnailRevision), Mode=OneWay}"
+                                Stretch="UniformToFill" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock
                                 Text="{x:Bind FileName}"
                                 Style="{StaticResource BodyStrongTextBlockStyle}"
@@ -94,7 +122,7 @@
                                 TextTrimming="CharacterEllipsis" />
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                        <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <TextBlock
                                 Text="{x:Bind SizeText}"
                                 HorizontalAlignment="Right"

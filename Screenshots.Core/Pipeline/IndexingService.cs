@@ -1,0 +1,146 @@
+using Screenshots.Core.Storage;
+
+namespace Screenshots.Core.Pipeline;
+
+/// <summary>
+/// The Pipeline module's entry point: runs the stages over the library on one background task,
+/// newest screenshots first, and reports progress.
+/// </summary>
+public sealed class IndexingService
+{
+    private readonly StageRunner _runner;
+    private readonly StageRepository _queue;
+
+    // Guards the fields below. Start and the loop's decision to stop must not interleave,
+    // otherwise a Start that arrives just as the loop finds the queue empty would be lost.
+    private readonly object _gate = new();
+    private CancellationTokenSource? _cancellation;
+    private Task _loop = Task.CompletedTask;
+    private bool _running;
+    private bool _startedAgain;
+
+    internal IndexingService(StageRunner runner, StageRepository queue)
+    {
+        _runner = runner;
+        _queue = queue;
+    }
+
+    /// <summary>
+    /// Raised on a background thread at the start, after every screenshot, and when the loop ends.
+    /// A handler that touches the UI must hop to the UI thread itself.
+    /// </summary>
+    public event EventHandler<IndexingStatus>? StatusChanged;
+
+    /// <summary>
+    /// Makes sure the queue is being worked through. Call it after a scan or at app start; calling it
+    /// while the loop runs makes the loop look at the queue again before it stops.
+    /// </summary>
+    public void Start()
+    {
+        lock (_gate)
+        {
+            if (_running)
+            {
+                _startedAgain = true;
+                return;
+            }
+
+            _running = true;
+            _startedAgain = false;
+            _cancellation = new CancellationTokenSource();
+            var token = _cancellation.Token;
+            _loop = Task.Run(() => LoopAsync(token), CancellationToken.None);
+        }
+    }
+
+    /// <summary>Cancels the running stage and waits until the loop has ended. Safe to call when idle.</summary>
+    public async Task StopAsync()
+    {
+        Task loop;
+        lock (_gate)
+        {
+            _cancellation?.Cancel();
+            loop = _loop;
+        }
+
+        await loop;
+    }
+
+    private async Task LoopAsync(CancellationToken cancellationToken)
+    {
+        string? error = null;
+        var endedBecauseQueueIsEmpty = false;
+        try
+        {
+            // Work that was running when the app last stopped is back in the queue.
+            await _queue.ResetInterruptedAsync(cancellationToken);
+            Raise(await StatusAsync(isRunning: true, lastProcessedId: null, error: null, cancellationToken));
+
+            while (true)
+            {
+                var image = await _runner.RunNextAsync(cancellationToken);
+                if (image is not null)
+                {
+                    Raise(await StatusAsync(isRunning: true, image.Id, error: null, cancellationToken));
+                    continue;
+                }
+
+                lock (_gate)
+                {
+                    if (_startedAgain)
+                    {
+                        _startedAgain = false;
+                        continue;
+                    }
+
+                    _running = false;
+                    endedBecauseQueueIsEmpty = true;
+                    break;
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Stopped on purpose.
+        }
+        catch (Exception ex)
+        {
+            // The loop runs on its own task, so nobody can catch this above it: report it in the status.
+            error = ex.Message;
+        }
+
+        // A normal end already cleared the flag under the lock; clearing it again here could undo a
+        // Start that came in since. Stopping or failing leaves it set, so clear it now.
+        if (!endedBecauseQueueIsEmpty)
+        {
+            lock (_gate)
+            {
+                _running = false;
+            }
+        }
+
+        Raise(await FinalStatusAsync(error));
+    }
+
+    private async Task<IndexingStatus> StatusAsync(bool isRunning, long? lastProcessedId, string? error, CancellationToken cancellationToken)
+    {
+        var (total, remaining) = await _runner.GetProgressAsync(cancellationToken);
+        return new IndexingStatus(isRunning, total, remaining, lastProcessedId, error);
+    }
+
+    // After a stop the token is cancelled, so the counts are read without it.
+    private async Task<IndexingStatus> FinalStatusAsync(string? error)
+    {
+        try
+        {
+            return await StatusAsync(isRunning: false, lastProcessedId: null, error, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            // If even counting fails (database gone), still tell listeners the loop has ended.
+            return new IndexingStatus(false, 0, 0, null, error ?? ex.Message);
+        }
+    }
+
+    private void Raise(IndexingStatus status) => StatusChanged?.Invoke(this, status);
+}

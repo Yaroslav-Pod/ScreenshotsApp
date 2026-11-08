@@ -10,11 +10,15 @@ public sealed partial class LibraryPage : Page
 {
     public LibraryViewModel ViewModel { get; }
 
+    public IndexingStatusViewModel IndexingStatus { get; }
+
     public LibraryPage()
     {
-        // Frame.Navigate creates pages with this parameterless constructor, so the one shared
-        // ViewModel is fetched here instead of being passed in.
-        ViewModel = ((App)Application.Current).Services.GetRequiredService<LibraryViewModel>();
+        // Frame.Navigate creates pages with this parameterless constructor, so the shared
+        // ViewModels are fetched here instead of being passed in.
+        var services = ((App)Application.Current).Services;
+        ViewModel = services.GetRequiredService<LibraryViewModel>();
+        IndexingStatus = services.GetRequiredService<IndexingStatusViewModel>();
         InitializeComponent();
     }
 

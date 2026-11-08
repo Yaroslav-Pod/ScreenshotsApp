@@ -6,8 +6,11 @@ namespace Screenshots.Core.Storage;
 /// <summary>A watched folder row.</summary>
 internal sealed record FolderRow(long Id, string Path);
 
-/// <summary>One <c>images</c> row as listed; <c>Mtime</c> is Unix milliseconds UTC.</summary>
-internal sealed record ImageRow(long Id, string Path, long Size, long Mtime);
+/// <summary>
+/// One <c>images</c> row as listed; <c>Mtime</c> is Unix milliseconds UTC. <c>Width</c>, <c>Height</c>
+/// and <c>ThumbPath</c> are null until their stage has run.
+/// </summary>
+internal sealed record ImageRow(long Id, string Path, long Size, long Mtime, long? Width, long? Height, string? ThumbPath);
 
 /// <summary>All SQL for the <c>folders</c> and <c>images</c> tables.</summary>
 internal sealed class ImageRepository
@@ -46,10 +49,40 @@ internal sealed class ImageRepository
     {
         using var connection = _db.OpenRead();
         var rows = await connection.QueryAsync<ImageRow>(new CommandDefinition(
-            "SELECT id AS Id, path AS Path, size AS Size, mtime AS Mtime FROM images ORDER BY mtime DESC, id DESC",
+            "SELECT id AS Id, path AS Path, size AS Size, mtime AS Mtime, width AS Width, height AS Height, thumb_path AS ThumbPath FROM images ORDER BY mtime DESC, id DESC",
             cancellationToken: cancellationToken));
         return rows.AsList();
     }
+
+    /// <summary>One listed row by id, or null when it no longer exists.</summary>
+    public async Task<ImageRow?> GetScreenshotAsync(long id, CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.OpenRead();
+        return await connection.QueryFirstOrDefaultAsync<ImageRow>(new CommandDefinition(
+            "SELECT id AS Id, path AS Path, size AS Size, mtime AS Mtime, width AS Width, height AS Height, thumb_path AS ThumbPath FROM images WHERE id = @id",
+            new { id },
+            cancellationToken: cancellationToken));
+    }
+
+    /// <summary>Stores the pixel size the metadata stage read from the file.</summary>
+    public Task SaveDimensionsAsync(long imageId, int width, int height, CancellationToken cancellationToken = default) =>
+        _db.WriteAsync(
+            (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+                "UPDATE images SET width = @width, height = @height WHERE id = @imageId",
+                new { imageId, width, height },
+                transaction,
+                cancellationToken: cancellationToken)),
+            cancellationToken);
+
+    /// <summary>Stores where the thumbnail stage wrote the thumbnail file.</summary>
+    public Task SaveThumbnailPathAsync(long imageId, string thumbnailPath, CancellationToken cancellationToken = default) =>
+        _db.WriteAsync(
+            (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+                "UPDATE images SET thumb_path = @thumbnailPath WHERE id = @imageId",
+                new { imageId, thumbnailPath },
+                transaction,
+                cancellationToken: cancellationToken)),
+            cancellationToken);
 
     public async Task<IReadOnlyList<KnownImage>> GetKnownImagesAsync(long folderId, CancellationToken cancellationToken = default)
     {
@@ -75,6 +108,13 @@ internal sealed class ImageRepository
                 await connection.ExecuteAsync(new CommandDefinition(
                     "UPDATE images SET size = @Size, mtime = @MtimeUnixMs WHERE id = @Id",
                     plan.Changed.Select(c => new { c.Id, c.File.Size, c.File.MtimeUnixMs }),
+                    transaction,
+                    cancellationToken: cancellationToken));
+
+                // The file is different now, so every stage has to look at it again.
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "DELETE FROM image_stage WHERE image_id = @Id",
+                    plan.Changed.Select(c => new { c.Id }),
                     transaction,
                     cancellationToken: cancellationToken));
 

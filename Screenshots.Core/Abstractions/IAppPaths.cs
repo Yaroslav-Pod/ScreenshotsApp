@@ -11,4 +11,7 @@ public interface IAppPaths
 
     /// <summary>Full path of the SQLite database file, inside <see cref="DataFolder"/>.</summary>
     string DatabasePath { get; }
+
+    /// <summary>Folder that holds the thumbnail files, inside <see cref="DataFolder"/>. It may not exist yet.</summary>
+    string ThumbnailsFolder { get; }
 }

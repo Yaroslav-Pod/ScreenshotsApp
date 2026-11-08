@@ -1,0 +1,110 @@
+using Screenshots.Core.Abstractions;
+using Screenshots.Core.Storage;
+
+namespace Screenshots.Core.Pipeline;
+
+/// <summary>
+/// One step of the background loop: take the newest screenshot that has work, run the stages it
+/// needs in registration order, and record Done, Failed or Unavailable for each. It knows
+/// nothing about what the stages do.
+/// </summary>
+internal sealed class StageRunner
+{
+    /// <summary>A stage that failed this many times for one screenshot is left alone until its version changes.</summary>
+    public const int MaxAttempts = 3;
+
+    private readonly IReadOnlyList<IPipelineStage> _stages;
+    private readonly StageRepository _queue;
+
+    public StageRunner(IEnumerable<IPipelineStage> stages, StageRepository queue)
+    {
+        _stages = [.. stages];
+        _queue = queue;
+
+        var duplicate = _stages.GroupBy(s => s.Name, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1);
+        if (duplicate is not null)
+        {
+            throw new ArgumentException($"Two stages are named '{duplicate.Key}'.", nameof(stages));
+        }
+    }
+
+    /// <summary>Processes the newest screenshot that has work. Returns it, or null when nothing is left.</summary>
+    /// <exception cref="OperationCanceledException">Cancelled; the screenshot in progress is back in the queue.</exception>
+    public async Task<ImageRef?> RunNextAsync(CancellationToken cancellationToken)
+    {
+        var next = await _queue.FindNextAsync(AvailablePlans(), MaxAttempts, cancellationToken);
+        if (next is null)
+        {
+            return null;
+        }
+
+        await RunStagesAsync(next, cancellationToken);
+        return next;
+    }
+
+    /// <summary>All screenshots, and how many of them still have work for an available stage.</summary>
+    public async Task<(int Total, int Remaining)> GetProgressAsync(CancellationToken cancellationToken)
+    {
+        var total = await _queue.CountImagesAsync(cancellationToken);
+        var remaining = await _queue.CountRemainingAsync(AvailablePlans(), MaxAttempts, cancellationToken);
+        return (total, remaining);
+    }
+
+    // Read each time: a stage may become available while the app runs.
+    private List<StagePlan> AvailablePlans() =>
+        [.. _stages.Where(s => s.IsAvailable).Select(s => new StagePlan(s.Name, s.Version))];
+
+    private async Task RunStagesAsync(ImageRef image, CancellationToken cancellationToken)
+    {
+        var rows = await _queue.GetRowsAsync(image.Id, cancellationToken);
+
+        foreach (var stage in _stages)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            rows.TryGetValue(stage.Name, out var row);
+
+            if (!stage.IsAvailable)
+            {
+                if (row is null)
+                {
+                    await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Unavailable, null, cancellationToken);
+                }
+
+                continue;
+            }
+
+            if (!NeedsRun(stage, row))
+            {
+                continue;
+            }
+
+            await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Processing, null, cancellationToken);
+            try
+            {
+                await stage.RunAsync(image, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // Stopped on purpose: no attempt is counted and the screenshot is picked up again later.
+                await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Pending, null, CancellationToken.None);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // A stage may fail in any way (corrupt file, locked file). The failure is stored
+                // with its message, not lost, and the other stages and screenshots carry on.
+                await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Failed, ex.Message, cancellationToken);
+                continue;
+            }
+
+            await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Done, null, cancellationToken);
+        }
+    }
+
+    // Must agree with the condition in StageRepository.BuildNeedsWork, which picked this screenshot.
+    private static bool NeedsRun(IPipelineStage stage, StageRow? row) =>
+        row is null
+        || row.Version < stage.Version
+        || row.State is not (StageState.Done or StageState.Failed)
+        || (row.State == StageState.Failed && row.Attempts < MaxAttempts);
+}

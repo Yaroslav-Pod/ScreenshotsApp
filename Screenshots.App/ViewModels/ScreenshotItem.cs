@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Screenshots.Core.Library;
 
 namespace Screenshots.App.ViewModels;
@@ -8,14 +9,57 @@ namespace Screenshots.App.ViewModels;
 /// <summary>The text templates for file sizes, read from resources once on the UI thread.</summary>
 public sealed record FileSizeFormats(string Bytes, string Kilobytes, string Megabytes);
 
-/// <summary>One row of the screenshot list, with every value already formatted for display.</summary>
-public sealed record ScreenshotItem(string FileName, string FolderPath, string SizeText, string ModifiedText)
+/// <summary>
+/// One row of the screenshot list, with every value already formatted for display. Only the
+/// thumbnail changes after creation: it arrives when the background stage has made it.
+/// </summary>
+public sealed partial class ScreenshotItem : ObservableObject
 {
+    private ScreenshotItem(long id, string fileName, string folderPath, string sizeText, string modifiedText, string? thumbnailPath)
+    {
+        Id = id;
+        FileName = fileName;
+        FolderPath = folderPath;
+        SizeText = sizeText;
+        ModifiedText = modifiedText;
+        ThumbnailPath = thumbnailPath;
+    }
+
+    public long Id { get; }
+
+    public string FileName { get; }
+
+    public string FolderPath { get; }
+
+    public string SizeText { get; }
+
+    public string ModifiedText { get; }
+
+    /// <summary>Full path of the thumbnail file, or null until it exists.</summary>
+    [ObservableProperty]
+    public partial string? ThumbnailPath { get; private set; }
+
+    /// <summary>
+    /// Raised by one each time a thumbnail is stored. A rescanned file keeps its thumbnail path,
+    /// so the number is what tells the row to load the new picture.
+    /// </summary>
+    [ObservableProperty]
+    public partial int ThumbnailRevision { get; private set; }
+
     public static ScreenshotItem From(LibraryScreenshot screenshot, FileSizeFormats formats) => new(
+        screenshot.Id,
         Path.GetFileName(screenshot.Path),
         Path.GetDirectoryName(screenshot.Path) ?? string.Empty,
         FormatSize(screenshot.Size, formats),
-        screenshot.ModifiedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
+        screenshot.ModifiedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
+        screenshot.ThumbnailPath);
+
+    /// <summary>Shows the thumbnail the stage just stored. Call on the UI thread.</summary>
+    public void SetThumbnail(string? path)
+    {
+        ThumbnailPath = path;
+        ThumbnailRevision++;
+    }
 
     private static string FormatSize(long bytes, FileSizeFormats formats) => bytes switch
     {

@@ -13,4 +13,6 @@ internal sealed class PackagedAppPaths : IAppPaths
     public string DataFolder { get; } = ApplicationData.Current.LocalCacheFolder.Path;
 
     public string DatabasePath => Path.Combine(DataFolder, "screenshots.db");
+
+    public string ThumbnailsFolder => Path.Combine(DataFolder, "thumbs");
 }
