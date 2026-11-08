@@ -1,31 +1,35 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
-using Microsoft.UI.Xaml.Data;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Navigation;
-using Windows.Foundation;
-using Windows.Foundation.Collections;
-
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
+using Microsoft.Windows.ApplicationModel.Resources;
+using Screenshots.App.Views;
 
 namespace Screenshots.App
 {
-    /// <summary>
-    /// An empty window that can be used on its own or navigated to within a Frame.
-    /// </summary>
+    /// <summary>The shell: custom title bar, navigation on the left, the current page on the right.</summary>
     public sealed partial class MainWindow : Window
     {
         public MainWindow()
         {
             InitializeComponent();
+
+            Title = new ResourceLoader().GetString("WindowTitle");
+            ExtendsContentIntoTitleBar = true;
+            SetTitleBar(AppTitleBar);
+        }
+
+        /// <summary>Called once the database is migrated; until then no page is shown or loaded.</summary>
+        public void NavigateToLibrary()
+        {
+            Navigation.IsEnabled = true;
+            Navigation.SelectedItem = LibraryItem;
+        }
+
+        private void Navigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+        {
+            if (args.SelectedItemContainer?.Tag is "library" && ContentFrame.CurrentSourcePageType != typeof(LibraryPage))
+            {
+                ContentFrame.Navigate(typeof(LibraryPage));
+            }
         }
     }
 }

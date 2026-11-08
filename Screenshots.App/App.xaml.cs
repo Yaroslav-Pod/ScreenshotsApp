@@ -16,7 +16,11 @@ using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.Foundation;
 using Windows.Foundation.Collections;
+using Microsoft.Extensions.DependencyInjection;
 using Screenshots.App.Services;
+using Screenshots.App.ViewModels;
+using Screenshots.Core;
+using Screenshots.Core.Abstractions;
 using Screenshots.Core.Storage;
 
 // To learn more about WinUI, the WinUI project structure,
@@ -29,12 +33,13 @@ namespace Screenshots.App
     /// </summary>
     public partial class App : Application
     {
-        private Window? _window;
+        private MainWindow? _window;
 
         /// <summary>
-        /// The app's database. Created here because this is where services are wired together.
+        /// Everything the app needs, wired in one place. Pages that the frame creates themselves
+        /// (so they cannot receive constructor arguments) fetch their ViewModel from here.
         /// </summary>
-        internal Database Database { get; } = new(new PackagedAppPaths());
+        public IServiceProvider Services { get; }
 
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
@@ -43,6 +48,18 @@ namespace Screenshots.App
         public App()
         {
             InitializeComponent();
+            Services = ConfigureServices();
+        }
+
+        private static IServiceProvider ConfigureServices()
+        {
+            var services = new ServiceCollection();
+            services.AddSingleton<IAppPaths, PackagedAppPaths>();
+            services.AddScreenshotsCore();
+            services.AddSingleton<MainWindow>();
+            services.AddSingleton<FolderPickerService>();
+            services.AddSingleton<LibraryViewModel>();
+            return services.BuildServiceProvider();
         }
 
         /// <summary>
@@ -51,18 +68,23 @@ namespace Screenshots.App
         /// <param name="args">Details about the launch request and process.</param>
         protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
-            _window = new MainWindow();
+            _window = Services.GetRequiredService<MainWindow>();
             _window.Activate();
 
             try
             {
-                await Database.MigrateAsync();
+                // Off the UI thread: the database driver runs its "async" calls synchronously.
+                await Task.Run(() => Services.GetRequiredService<Database>().MigrateAsync());
             }
             catch (Exception ex)
             {
                 // Last line of defence at the app boundary: tell the user instead of crashing on start.
+                // The shell stays empty: no page is shown and nothing is read from the database.
                 await ShowDatabaseErrorAsync(ex);
+                return;
             }
+
+            _window.NavigateToLibrary();
         }
 
         private async Task ShowDatabaseErrorAsync(Exception error)

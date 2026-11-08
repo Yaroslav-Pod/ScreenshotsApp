@@ -28,6 +28,22 @@ public sealed class LibraryService
         await _images.AddFolderAsync(fullPath, cancellationToken);
     }
 
+    /// <summary>The watched folders, in the order they were added.</summary>
+    public async Task<IReadOnlyList<LibraryFolder>> GetFoldersAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await _images.GetFoldersAsync(cancellationToken);
+        return rows.Select(row => new LibraryFolder(row.Id, row.Path)).ToList();
+    }
+
+    /// <summary>Every screenshot the last scans found, newest first. Does not touch the disk.</summary>
+    public async Task<IReadOnlyList<LibraryScreenshot>> GetScreenshotsAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await _images.GetScreenshotsAsync(cancellationToken);
+        return rows
+            .Select(row => new LibraryScreenshot(row.Id, row.Path, row.Size, DateTimeOffset.FromUnixTimeMilliseconds(row.Mtime)))
+            .ToList();
+    }
+
     /// <summary>
     /// Walks every watched folder and reconciles it with the database by path, size and mtime.
     /// A folder that cannot be found right now (unplugged drive) is skipped, not emptied,

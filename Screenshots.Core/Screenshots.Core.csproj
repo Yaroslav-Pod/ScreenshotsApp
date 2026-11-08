@@ -13,6 +13,8 @@
     <!-- SQLite driver; its bundled native library includes FTS5. -->
     <PackageReference Include="Dapper" Version="2.1.89" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
+    <!-- Only the IServiceCollection types, so AddScreenshotsCore() can register Core's classes. The container itself lives in the app. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
   </ItemGroup>
   <ItemGroup>
     <!-- Migration scripts travel inside the DLL, so the packaged app has no loose files to lose. -->

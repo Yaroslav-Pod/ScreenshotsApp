@@ -6,6 +6,9 @@ namespace Screenshots.Core.Storage;
 /// <summary>A watched folder row.</summary>
 internal sealed record FolderRow(long Id, string Path);
 
+/// <summary>One <c>images</c> row as listed; <c>Mtime</c> is Unix milliseconds UTC.</summary>
+internal sealed record ImageRow(long Id, string Path, long Size, long Mtime);
+
 /// <summary>All SQL for the <c>folders</c> and <c>images</c> tables.</summary>
 internal sealed class ImageRepository
 {
@@ -31,6 +34,19 @@ internal sealed class ImageRepository
         using var connection = _db.OpenRead();
         var rows = await connection.QueryAsync<FolderRow>(new CommandDefinition(
             "SELECT id, path FROM folders ORDER BY id",
+            cancellationToken: cancellationToken));
+        return rows.AsList();
+    }
+
+    /// <summary>
+    /// Newest first. <c>mtime</c> is an integer, so it sorts as a number; the id breaks ties
+    /// so two screenshots with the same time never swap places between calls.
+    /// </summary>
+    public async Task<IReadOnlyList<ImageRow>> GetScreenshotsAsync(CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.OpenRead();
+        var rows = await connection.QueryAsync<ImageRow>(new CommandDefinition(
+            "SELECT id AS Id, path AS Path, size AS Size, mtime AS Mtime FROM images ORDER BY mtime DESC, id DESC",
             cancellationToken: cancellationToken));
         return rows.AsList();
     }

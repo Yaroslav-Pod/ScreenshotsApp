@@ -38,6 +38,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" />
+    <!-- [ObservableProperty] and [RelayCommand] generate the property-change and command code for ViewModels. -->
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <!-- The container the app builds at start; Core only references the abstractions. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
   </ItemGroup>
 
   <!-- The app uses Core for all logic and Ocr.Onnx as the OCR engine behind IOcrEngine. -->

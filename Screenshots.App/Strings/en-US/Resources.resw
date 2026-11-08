@@ -21,4 +21,73 @@
   <data name="DatabaseErrorClose" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Screenshots</value>
+  </data>
+  <data name="AppTitle.Text" xml:space="preserve">
+    <value>Screenshots</value>
+  </data>
+  <data name="NavLibrary.Content" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="NavLibrary.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="LibraryTitle.Text" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="AddFolderButton.Content" xml:space="preserve">
+    <value>Add folder</value>
+  </data>
+  <data name="AddFolderButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Add folder</value>
+  </data>
+  <data name="ScanButton.Content" xml:space="preserve">
+    <value>Scan now</value>
+  </data>
+  <data name="ScanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Scan now</value>
+  </data>
+  <data name="ScanProgress.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Working on the library</value>
+  </data>
+  <data name="FoldersHeader.Text" xml:space="preserve">
+    <value>Watched folders</value>
+  </data>
+  <data name="FoldersList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Watched folders</value>
+  </data>
+  <data name="ScreenshotsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Screenshots</value>
+  </data>
+  <data name="EmptyTitle.Text" xml:space="preserve">
+    <value>No screenshots yet</value>
+  </data>
+  <data name="EmptyHint.Text" xml:space="preserve">
+    <value>Add a folder that contains your screenshots. They are listed here after the first scan.</value>
+  </data>
+  <data name="EmptyAddFolderButton.Content" xml:space="preserve">
+    <value>Add folder</value>
+  </data>
+  <data name="EmptyAddFolderButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Add folder</value>
+  </data>
+  <data name="ScanDoneTitle" xml:space="preserve">
+    <value>Scan finished</value>
+  </data>
+  <data name="ScanDoneMessage" xml:space="preserve">
+    <value>{0} new, {1} changed, {2} removed.</value>
+  </data>
+  <data name="LibraryErrorTitle" xml:space="preserve">
+    <value>Could not update the library</value>
+  </data>
+  <data name="FileSizeBytes" xml:space="preserve">
+    <value>{0} B</value>
+  </data>
+  <data name="FileSizeKilobytes" xml:space="preserve">
+    <value>{0:0.#} KB</value>
+  </data>
+  <data name="FileSizeMegabytes" xml:space="preserve">
+    <value>{0:0.#} MB</value>
+  </data>
 </root>
