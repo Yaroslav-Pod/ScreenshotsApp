@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Screenshots.App (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Screenshots.App (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
