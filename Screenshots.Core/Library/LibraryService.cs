@@ -1,0 +1,61 @@
+using Screenshots.Core.Storage;
+
+namespace Screenshots.Core.Library;
+
+/// <summary>
+/// The Library module's entry point: which folders are watched, and a scan that makes the
+/// <c>images</c> table match the files on disk.
+/// </summary>
+public sealed class LibraryService
+{
+    private readonly ImageRepository _images;
+
+    internal LibraryService(ImageRepository images)
+    {
+        _images = images;
+    }
+
+    /// <summary>Starts watching a folder. Adding a folder that is already watched does nothing.</summary>
+    /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
+    public async Task AddFolderAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        if (!Directory.Exists(fullPath))
+        {
+            throw new DirectoryNotFoundException(fullPath);
+        }
+
+        await _images.AddFolderAsync(fullPath, cancellationToken);
+    }
+
+    /// <summary>
+    /// Walks every watched folder and reconciles it with the database by path, size and mtime.
+    /// A folder that cannot be found right now (unplugged drive) is skipped, not emptied,
+    /// so its screenshots are still known when it comes back.
+    /// </summary>
+    public async Task<ScanReport> ScanAsync(CancellationToken cancellationToken = default)
+    {
+        int added = 0, changed = 0, removed = 0;
+
+        foreach (var folder in await _images.GetFoldersAsync(cancellationToken))
+        {
+            if (!Directory.Exists(folder.Path))
+            {
+                continue;
+            }
+
+            // Walking the disk blocks, so it runs off the caller's thread.
+            var onDisk = await Task.Run(() => ScreenshotFileFinder.Find(folder.Path).ToList(), cancellationToken);
+            var known = await _images.GetKnownImagesAsync(folder.Id, cancellationToken);
+
+            var plan = ScanPlanner.Plan(onDisk, known);
+            await _images.ApplyScanAsync(folder.Id, plan, cancellationToken);
+
+            added += plan.Added.Count;
+            changed += plan.Changed.Count;
+            removed += plan.RemovedIds.Count;
+        }
+
+        return new ScanReport(added, changed, removed);
+    }
+}

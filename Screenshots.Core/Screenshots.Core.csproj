@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- SQLite driver; its bundled native library includes FTS5. -->
+    <PackageReference Include="Dapper" Version="2.1.89" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
   </ItemGroup>
   <ItemGroup>
