@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PaddleOCR engine behind IOcrEngine (added in T10). Separate project because ONNX Runtime ships large native
+       binaries and Core must not depend on any OCR engine. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Screenshots.Ocr.Onnx</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Screenshots.Core\Screenshots.Core.csproj" />
+  </ItemGroup>
+</Project>

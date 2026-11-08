@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Experiments chapter: OCR speed check and search-quality evaluation. Never shipped with the app. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Screenshots.Bench</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Screenshots.Core\Screenshots.Core.csproj" />
+    <ProjectReference Include="..\Screenshots.Ocr.Onnx\Screenshots.Ocr.Onnx.csproj" />
+  </ItemGroup>
+</Project>

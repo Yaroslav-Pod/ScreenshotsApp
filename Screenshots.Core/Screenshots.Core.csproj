@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- All app logic. No UI, no Windows APIs, no OCR/ML packages (engines implement Abstractions/ in their own projects). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Screenshots.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Lets tests and the bench reach internal classes without making them public. -->
+    <InternalsVisibleTo Include="Screenshots.Core.Tests" />
+    <InternalsVisibleTo Include="Screenshots.Bench" />
+  </ItemGroup>
+</Project>

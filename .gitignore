@@ -361,3 +361,20 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Agent harness (local only)
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+.claude/
+.harness/
+
+# Models, benchmark data, local databases
+*.onnx
+!Screenshots.Ocr.Onnx/
+*.dict.txt
+*.traineddata
+bench-data/
+*.db
+*.db-wal
+*.db-shm
