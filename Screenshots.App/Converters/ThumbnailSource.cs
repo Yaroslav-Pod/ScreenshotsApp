@@ -5,14 +5,14 @@ using Microsoft.UI.Xaml.Media.Imaging;
 namespace Screenshots.App.Converters;
 
 /// <summary>
-/// Turns a thumbnail file path into an image for a list row. It runs when the list realizes the
-/// row, on the UI thread, so only rows on screen load a picture.
+/// Turns a thumbnail file path into an image for a tile. It runs when the grid realizes the
+/// tile, on the UI thread, so only tiles near the viewport load a picture.
 /// </summary>
 public static class ThumbnailSource
 {
-    // Rows show the picture at 64 px wide; twice that stays sharp on high-DPI screens
-    // and keeps the decoded bitmap small.
-    private const int DecodeWidth = 128;
+    // Tiles show the picture 192 px wide; 640 is the stored thumbnail's long side, so a
+    // high-DPI screen stays sharp and the decoded bitmap is never larger than the file.
+    private const int DecodeWidth = 640;
 
     /// <param name="path">The thumbnail file, or null while it is not made yet.</param>
     /// <param name="revision">Not used for the picture; a changed number makes x:Bind call this again.</param>

@@ -12,9 +12,9 @@ namespace Screenshots.Core.Stages;
 internal sealed class ThumbnailStage : IPipelineStage
 {
     /// <summary>Length in pixels of the longer side of a thumbnail. Smaller images are not enlarged.</summary>
-    public const int MaxSide = 320;
+    public const int MaxSide = 640;
 
-    private const int JpegQuality = 80;
+    private const int JpegQuality = 88;
 
     private readonly ImageRepository _images;
     private readonly IAppPaths _paths;
@@ -27,7 +27,7 @@ internal sealed class ThumbnailStage : IPipelineStage
 
     public string Name => "thumbnail";
 
-    public int Version => 1;
+    public int Version => 2;
 
     public bool IsAvailable => true;
 

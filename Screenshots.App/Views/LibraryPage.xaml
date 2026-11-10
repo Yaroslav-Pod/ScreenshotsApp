@@ -83,60 +83,47 @@
             </ListView>
         </StackPanel>
 
-        <ListView
+        <!-- Tile grid. ItemsView virtualizes: only tiles near the viewport exist, and they are recycled while scrolling.
+             Tile 192 x 184 (picture 144, caption up to two lines) and spacing 8 follow the 4 px grid. -->
+        <ItemsView
             x:Uid="ScreenshotsList"
             Grid.Row="3"
             ItemsSource="{x:Bind ViewModel.Screenshots, Mode=OneWay}"
             SelectionMode="None">
-            <ListView.ItemTemplate>
+            <ItemsView.Layout>
+                <UniformGridLayout
+                    ItemsJustification="Start"
+                    ItemsStretch="None"
+                    MinColumnSpacing="8"
+                    MinItemHeight="184"
+                    MinItemWidth="192"
+                    MinRowSpacing="8" />
+            </ItemsView.Layout>
+            <ItemsView.ItemTemplate>
                 <DataTemplate x:DataType="vm:ScreenshotItem">
-                    <Grid Padding="0,4" ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Decorative: the file name beside it says what the row is, so it is hidden from screen readers.
-                             The Border shows the placeholder fill until the picture exists, and rounds the picture's corners. -->
-                        <Border
-                            Width="64"
-                            Height="48"
-                            AutomationProperties.AccessibilityView="Raw"
-                            Background="{ThemeResource ControlFillColorSecondaryBrush}"
-                            CornerRadius="{StaticResource ControlCornerRadius}">
-                            <Image
-                                Source="{x:Bind conv:ThumbnailSource.FromPath(ThumbnailPath, ThumbnailRevision), Mode=OneWay}"
-                                Stretch="UniformToFill" />
-                        </Border>
-
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <ItemContainer AutomationProperties.Name="{x:Bind FileName}">
+                        <StackPanel Spacing="4" ToolTipService.ToolTip="{x:Bind Details}">
+                            <!-- The Border shows the placeholder fill until the picture exists, and rounds the picture's corners. -->
+                            <Border
+                                Width="192"
+                                Height="144"
+                                Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                                CornerRadius="{StaticResource ControlCornerRadius}">
+                                <Image
+                                    Source="{x:Bind conv:ThumbnailSource.FromPath(ThumbnailPath, ThumbnailRevision), Mode=OneWay}"
+                                    Stretch="UniformToFill" />
+                            </Border>
                             <TextBlock
                                 Text="{x:Bind FileName}"
-                                Style="{StaticResource BodyStrongTextBlockStyle}"
-                                TextTrimming="CharacterEllipsis" />
-                            <TextBlock
-                                Text="{x:Bind FolderPath}"
+                                MaxLines="2"
                                 Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                TextTrimming="CharacterEllipsis" />
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap" />
                         </StackPanel>
-
-                        <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <TextBlock
-                                Text="{x:Bind SizeText}"
-                                HorizontalAlignment="Right"
-                                Style="{StaticResource BodyTextBlockStyle}" />
-                            <TextBlock
-                                Text="{x:Bind ModifiedText}"
-                                HorizontalAlignment="Right"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                    </Grid>
+                    </ItemContainer>
                 </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
+            </ItemsView.ItemTemplate>
+        </ItemsView>
 
         <!-- Same cell as the list; shown only when the first read found nothing. -->
         <StackPanel

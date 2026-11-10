@@ -35,6 +35,9 @@ public sealed partial class ScreenshotItem : ObservableObject
 
     public string ModifiedText { get; }
 
+    /// <summary>Full file name, size and date on separate lines, shown as the tile's tooltip.</summary>
+    public string Details => $"{FileName}\n{SizeText}\n{ModifiedText}";
+
     /// <summary>Full path of the thumbnail file, or null until it exists.</summary>
     [ObservableProperty]
     public partial string? ThumbnailPath { get; private set; }
