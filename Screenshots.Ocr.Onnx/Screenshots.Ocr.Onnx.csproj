@@ -8,4 +8,18 @@
   <ItemGroup>
     <ProjectReference Include="..\Screenshots.Core\Screenshots.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- .NET port of RapidOCR (the PaddleOCR ONNX pipeline), Apache-2.0. It brings ONNX Runtime and SkiaSharp.
+         GeneratePathProperty gives $(PkgRapidOcrNet), used below to ship the detector and classifier it bundles. -->
+    <PackageReference Include="RapidOcrNet" Version="4.2.0" GeneratePathProperty="true" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The PP-OCRv5 detector and text-direction classifier from the RapidOcrNet package, copied to models/v5 next to
+         the program of every project that references this one (the app includes them in its MSIX package).
+         The recognizer is not in the package (it only has a Latin one without Cyrillic): ModelStore downloads it. -->
+    <None Include="$(PkgRapidOcrNet)/models/v5/ch_PP-OCRv5_mobile_det.onnx;$(PkgRapidOcrNet)/models/v5/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx"
+          Link="models/v5/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          Visible="false" />
+  </ItemGroup>
 </Project>

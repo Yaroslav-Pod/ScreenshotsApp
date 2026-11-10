@@ -23,6 +23,7 @@ using Screenshots.Core;
 using Screenshots.Core.Abstractions;
 using Screenshots.Core.Pipeline;
 using Screenshots.Core.Storage;
+using Screenshots.Ocr.Onnx;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -57,10 +58,13 @@ namespace Screenshots.App
             var services = new ServiceCollection();
             services.AddSingleton<IAppPaths, PackagedAppPaths>();
             services.AddScreenshotsCore();
+            services.AddPaddleOcr();
             services.AddSingleton<MainWindow>();
             services.AddSingleton<FolderPickerService>();
+            services.AddSingleton<FilePickerService>();
             services.AddSingleton<LibraryViewModel>();
             services.AddSingleton<IndexingStatusViewModel>();
+            services.AddSingleton<ModelViewModel>();
             return services.BuildServiceProvider();
         }
 

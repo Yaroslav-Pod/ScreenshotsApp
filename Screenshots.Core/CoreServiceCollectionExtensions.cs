@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Screenshots.Core.Abstractions;
 using Screenshots.Core.Library;
+using Screenshots.Core.Packs;
 using Screenshots.Core.Pipeline;
 using Screenshots.Core.Stages;
 using Screenshots.Core.Storage;
@@ -21,6 +22,7 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton(sp => new Database(sp.GetRequiredService<IAppPaths>()));
         services.AddSingleton(sp => new ImageRepository(sp.GetRequiredService<Database>()));
         services.AddSingleton(sp => new StageRepository(sp.GetRequiredService<Database>()));
+        services.AddSingleton(sp => new OcrRepository(sp.GetRequiredService<Database>()));
         services.AddSingleton(sp => new LibraryService(sp.GetRequiredService<ImageRepository>()));
 
         // Stages run in the order they are registered here.
@@ -28,12 +30,40 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<IPipelineStage>(sp => new ThumbnailStage(
             sp.GetRequiredService<ImageRepository>(),
             sp.GetRequiredService<IAppPaths>()));
+
+        // The engine comes from the app (Core has no OCR package). Without one the stage is unavailable.
+        // GetService, not GetRequiredService: it returns null instead of throwing, and it does not matter
+        // whether the engine was registered before or after AddScreenshotsCore.
+        services.AddSingleton<IPipelineStage>(sp => new OcrStage(
+            sp.GetService<IOcrEngine>(),
+            sp.GetRequiredService<OcrRepository>()));
         services.AddSingleton(sp => new StageRunner(
             sp.GetServices<IPipelineStage>(),
             sp.GetRequiredService<StageRepository>()));
         services.AddSingleton(sp => new IndexingService(
             sp.GetRequiredService<StageRunner>(),
             sp.GetRequiredService<StageRepository>()));
+
+        services.AddSingleton(ModelCatalog.BuiltIn);
+        services.AddSingleton(sp => new ModelStore(
+            sp.GetRequiredService<IAppPaths>(),
+            sp.GetRequiredService<ModelCatalog>(),
+            CreateModelHttpClient()));
         return services;
+    }
+
+    /// <summary>
+    /// The client <see cref="ModelStore"/> downloads with. The handler is only replaced by tests.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="HttpClient"/> sends no User-Agent by default, and the model host answers 403 to a request
+    /// without one. The header names the app honestly; it does not imitate a browser.
+    /// </remarks>
+    internal static HttpClient CreateModelHttpClient(HttpMessageHandler? handler = null)
+    {
+        var client = handler is null ? new HttpClient() : new HttpClient(handler);
+        client.Timeout = TimeSpan.FromMinutes(10);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("ScreenshotsApp/1.0");
+        return client;
     }
 }

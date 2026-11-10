@@ -375,6 +375,8 @@ CLAUDE.local.md
 *.dict.txt
 *.traineddata
 bench-data/
+# Text the OCR bench wrote; it is private and must never be committed, wherever --out put it.
+ocr-lines*.txt
 *.db
 *.db-wal
 *.db-shm

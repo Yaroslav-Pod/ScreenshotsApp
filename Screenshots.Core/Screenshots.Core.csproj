@@ -14,7 +14,7 @@
     <PackageReference Include="Dapper" Version="2.1.89" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
     <!-- Reads image sizes and makes thumbnails. Plain image decoding; no UI or Windows APIs, so Core stays portable. -->
-    <PackageReference Include="SkiaSharp" Version="4.155.0" />
+    <PackageReference Include="SkiaSharp" Version="3.119.1" />
     <!-- Only the IServiceCollection types, so AddScreenshotsCore() can register Core's classes. The container itself lives in the app. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
   </ItemGroup>

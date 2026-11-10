@@ -99,4 +99,55 @@
   <data name="FileSizeMegabytes" xml:space="preserve">
     <value>{0:0.#} MB</value>
   </data>
+  <data name="ModelCardTitle.Text" xml:space="preserve">
+    <value>Text recognition model</value>
+  </data>
+  <data name="ModelMissingText.Text" xml:space="preserve">
+    <value>Reading the text in screenshots needs a model file (about 8 MB, downloaded once). Everything else works without it.</value>
+  </data>
+  <data name="ModelInstalledText.Text" xml:space="preserve">
+    <value>Text recognition model installed</value>
+  </data>
+  <data name="ModelDownloadButton.Content" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="ModelDownloadButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Download the text recognition model</value>
+  </data>
+  <data name="ModelCancelButton.Content" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ModelCancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Cancel the download</value>
+  </data>
+  <data name="ModelImportButton.Content" xml:space="preserve">
+    <value>Import file…</value>
+  </data>
+  <data name="ModelImportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Import a model file</value>
+  </data>
+  <data name="ModelProgressBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Downloading the text recognition model</value>
+  </data>
+  <data name="ModelInstalledTitle" xml:space="preserve">
+    <value>Model installed</value>
+  </data>
+  <data name="ModelInstalledMessage" xml:space="preserve">
+    <value>The model file was checked and installed.</value>
+  </data>
+  <data name="ModelErrorTitle" xml:space="preserve">
+    <value>Could not install the model</value>
+  </data>
+  <data name="ModelDownloadRejected" xml:space="preserve">
+    <value>The downloaded file did not match its checksum and was discarded.</value>
+  </data>
+  <data name="ModelDownloadFailed" xml:space="preserve">
+    <value>The download failed: {0}</value>
+  </data>
+  <data name="ModelImportRejected" xml:space="preserve">
+    <value>This file is not a known model file, so it was not installed.</value>
+  </data>
+  <data name="ModelImportFailed" xml:space="preserve">
+    <value>The file could not be imported: {0}</value>
+  </data>
 </root>

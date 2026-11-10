@@ -12,6 +12,8 @@ public sealed partial class LibraryPage : Page
 
     public IndexingStatusViewModel IndexingStatus { get; }
 
+    public ModelViewModel Model { get; }
+
     public LibraryPage()
     {
         // Frame.Navigate creates pages with this parameterless constructor, so the shared
@@ -19,6 +21,7 @@ public sealed partial class LibraryPage : Page
         var services = ((App)Application.Current).Services;
         ViewModel = services.GetRequiredService<LibraryViewModel>();
         IndexingStatus = services.GetRequiredService<IndexingStatusViewModel>();
+        Model = services.GetRequiredService<ModelViewModel>();
         InitializeComponent();
     }
 
@@ -30,5 +33,8 @@ public sealed partial class LibraryPage : Page
         {
             ViewModel.LoadCommand.Execute(null);
         }
+
+        // The file may have been added or removed since the page was last shown.
+        Model.RefreshCommand.Execute(null);
     }
 }
