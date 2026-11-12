@@ -7,7 +7,16 @@ using Screenshots.Core.Library;
 namespace Screenshots.App.ViewModels;
 
 /// <summary>The text templates for file sizes, read from resources once on the UI thread.</summary>
-public sealed record FileSizeFormats(string Bytes, string Kilobytes, string Megabytes);
+public sealed record FileSizeFormats(string Bytes, string Kilobytes, string Megabytes)
+{
+    /// <summary>A file size as "512 B", "1.5 KB" or "3.2 MB" in the current culture.</summary>
+    public string Format(long bytes) => bytes switch
+    {
+        < 1024 => string.Format(CultureInfo.CurrentCulture, Bytes, bytes),
+        < 1024 * 1024 => string.Format(CultureInfo.CurrentCulture, Kilobytes, bytes / 1024.0),
+        _ => string.Format(CultureInfo.CurrentCulture, Megabytes, bytes / (1024.0 * 1024.0)),
+    };
+}
 
 /// <summary>
 /// One row of the screenshot list, with every value already formatted for display. Only the
@@ -53,7 +62,7 @@ public sealed partial class ScreenshotItem : ObservableObject
         screenshot.Id,
         Path.GetFileName(screenshot.Path),
         Path.GetDirectoryName(screenshot.Path) ?? string.Empty,
-        FormatSize(screenshot.Size, formats),
+        formats.Format(screenshot.Size),
         screenshot.ModifiedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
         screenshot.ThumbnailPath);
 
@@ -63,11 +72,4 @@ public sealed partial class ScreenshotItem : ObservableObject
         ThumbnailPath = path;
         ThumbnailRevision++;
     }
-
-    private static string FormatSize(long bytes, FileSizeFormats formats) => bytes switch
-    {
-        < 1024 => string.Format(CultureInfo.CurrentCulture, formats.Bytes, bytes),
-        < 1024 * 1024 => string.Format(CultureInfo.CurrentCulture, formats.Kilobytes, bytes / 1024.0),
-        _ => string.Format(CultureInfo.CurrentCulture, formats.Megabytes, bytes / (1024.0 * 1024.0)),
-    };
 }

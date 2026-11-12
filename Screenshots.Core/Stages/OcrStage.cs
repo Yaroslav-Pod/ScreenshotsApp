@@ -13,6 +13,9 @@ namespace Screenshots.Core.Stages;
 /// </remarks>
 internal sealed class OcrStage : IPipelineStage
 {
+    /// <summary>The name this stage's queue rows are stored under.</summary>
+    public const string StageName = "ocr";
+
     private readonly IOcrEngine? _engine;
     private readonly OcrRepository _ocr;
 
@@ -23,7 +26,7 @@ internal sealed class OcrStage : IPipelineStage
         _ocr = ocr;
     }
 
-    public string Name => "ocr";
+    public string Name => StageName;
 
     /// <summary>Follows the engine, so a new model or new post-processing reads every screenshot again.</summary>
     public int Version => _engine?.Version ?? 0;

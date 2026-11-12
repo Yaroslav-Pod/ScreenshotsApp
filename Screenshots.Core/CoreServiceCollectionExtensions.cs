@@ -25,6 +25,13 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton(sp => new OcrRepository(sp.GetRequiredService<Database>()));
         services.AddSingleton(sp => new LibraryService(sp.GetRequiredService<ImageRepository>()));
 
+        // GetService, not GetRequiredService, for the engine: see the OCR stage below.
+        services.AddSingleton(sp => new ScreenshotDetailService(
+            sp.GetRequiredService<LibraryService>(),
+            sp.GetRequiredService<OcrRepository>(),
+            sp.GetRequiredService<StageRepository>(),
+            sp.GetService<IOcrEngine>()));
+
         // Stages run in the order they are registered here.
         services.AddSingleton<IPipelineStage>(sp => new MetadataStage(sp.GetRequiredService<ImageRepository>()));
         services.AddSingleton<IPipelineStage>(sp => new ThumbnailStage(

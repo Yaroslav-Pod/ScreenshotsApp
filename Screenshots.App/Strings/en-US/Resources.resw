@@ -150,4 +150,79 @@
   <data name="ModelImportFailed" xml:space="preserve">
     <value>The file could not be imported: {0}</value>
   </data>
+  <data name="DetailCopyButton.Content" xml:space="preserve">
+    <value>Copy text</value>
+  </data>
+  <data name="DetailCopyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Copy text</value>
+  </data>
+  <data name="DetailExplorerButton.Content" xml:space="preserve">
+    <value>Open in Explorer</value>
+  </data>
+  <data name="DetailExplorerButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Open in Explorer</value>
+  </data>
+  <data name="DetailErrorBar.Title" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="DetailErrorBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="DetailImage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Screenshot</value>
+  </data>
+  <data name="DetailImageRing.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Loading the picture</value>
+  </data>
+  <data name="DetailLoadingRing.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Loading the screenshot</value>
+  </data>
+  <data name="DetailTextHeader.Text" xml:space="preserve">
+    <value>Recognized text</value>
+  </data>
+  <data name="DetailLines.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Recognized text</value>
+  </data>
+  <data name="DetailNotFound.Text" xml:space="preserve">
+    <value>This screenshot is no longer in the library.</value>
+  </data>
+  <data name="DetailStateNotReadYet" xml:space="preserve">
+    <value>This screenshot has not been read yet. Its text appears here when the reading is done.</value>
+  </data>
+  <data name="DetailStateModelMissing" xml:space="preserve">
+    <value>Text recognition is not installed, so this screenshot has not been read. Download or import the model on the Library page.</value>
+  </data>
+  <data name="DetailStateNoText" xml:space="preserve">
+    <value>No text was found in this screenshot.</value>
+  </data>
+  <data name="DetailStateFailed" xml:space="preserve">
+    <value>Text recognition failed for this screenshot.</value>
+  </data>
+  <data name="DetailFileMissing" xml:space="preserve">
+    <value>The file is no longer on the disk.</value>
+  </data>
+  <data name="DetailImageFailed" xml:space="preserve">
+    <value>The picture could not be opened.</value>
+  </data>
+  <data name="DetailCopied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="DetailCopyFailed" xml:space="preserve">
+    <value>The text could not be copied: {0}</value>
+  </data>
+  <data name="DetailExplorerFailed" xml:space="preserve">
+    <value>Explorer could not be opened: {0}</value>
+  </data>
+  <data name="DetailLoadFailed" xml:space="preserve">
+    <value>The screenshot could not be loaded: {0}</value>
+  </data>
+  <data name="DetailInfoFormat" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+  </data>
+  <data name="DetailInfoFormatNoDimensions" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="DetailDimensions" xml:space="preserve">
+    <value>{0} × {1} px</value>
+  </data>
 </root>

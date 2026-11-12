@@ -28,18 +28,20 @@
             x:Name="Navigation"
             Grid.Row="1"
             IsEnabled="False"
-            IsBackButtonVisible="Collapsed"
+            IsBackButtonVisible="Visible"
             IsBackEnabled="False"
             IsSettingsVisible="False"
             IsPaneToggleButtonVisible="False"
             OpenPaneLength="200"
             PaneDisplayMode="Left"
+            BackRequested="Navigation_BackRequested"
+            ItemInvoked="Navigation_ItemInvoked"
             SelectionChanged="Navigation_SelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="LibraryItem" x:Uid="NavLibrary" Icon="Pictures" Tag="library" />
             </NavigationView.MenuItems>
 
-            <Frame x:Name="ContentFrame" />
+            <Frame x:Name="ContentFrame" Navigated="ContentFrame_Navigated" />
         </NavigationView>
     </Grid>
 </Window>

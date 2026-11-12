@@ -65,6 +65,9 @@ namespace Screenshots.App
             services.AddSingleton<LibraryViewModel>();
             services.AddSingleton<IndexingStatusViewModel>();
             services.AddSingleton<ModelViewModel>();
+
+            // One per visit of the Detail page: it holds that screenshot's state and an event subscription.
+            services.AddTransient<DetailViewModel>();
             return services.BuildServiceProvider();
         }
 

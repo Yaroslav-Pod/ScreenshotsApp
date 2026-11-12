@@ -157,6 +157,8 @@
         <ItemsView
             x:Uid="ScreenshotsList"
             Grid.Row="3"
+            IsItemInvokedEnabled="True"
+            ItemInvoked="Screenshots_ItemInvoked"
             ItemsSource="{x:Bind ViewModel.Screenshots, Mode=OneWay}"
             SelectionMode="None">
             <ItemsView.Layout>
