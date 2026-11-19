@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="DatabaseErrorTitle" xml:space="preserve">
+    <value>Не вдалося відкрити базу даних</value>
+  </data>
+  <data name="DatabaseErrorMessage" xml:space="preserve">
+    <value>Screenshots не зміг підготувати свою базу даних, тому не може індексувати й шукати ваші скріншоти. Ваші файли скріншотів не змінено. Подробиці:</value>
+  </data>
+  <data name="DatabaseErrorClose" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Screenshots</value>
+  </data>
+  <data name="AppTitle.Text" xml:space="preserve">
+    <value>Screenshots</value>
+  </data>
+  <data name="NavGallery.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Галерея</value>
+  </data>
+  <data name="NavGalleryLabel.Text" xml:space="preserve">
+    <value>Галерея</value>
+  </data>
+  <data name="NavAlbums.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Альбоми</value>
+  </data>
+  <data name="NavAlbumsLabel.Text" xml:space="preserve">
+    <value>Альбоми</value>
+  </data>
+  <data name="NavSettings.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="NavSettingsLabel.Text" xml:space="preserve">
+    <value>Налашт.</value>
+  </data>
+  <data name="AlbumsTitle.Text" xml:space="preserve">
+    <value>Альбоми</value>
+  </data>
+  <data name="SettingsTitle.Text" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="StatusProgressText" xml:space="preserve">
+    <value>Обробка: {0:N0} / {1:N0}</value>
+  </data>
+  <data name="StatusPausedText" xml:space="preserve">
+    <value>Призупинено: {0:N0} / {1:N0}</value>
+  </data>
+  <data name="StatusPauseLabel" xml:space="preserve">
+    <value>Призупинити обробку</value>
+  </data>
+  <data name="StatusResumeLabel" xml:space="preserve">
+    <value>Відновити обробку</value>
+  </data>
+  <data name="StatusProgressBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Фонова обробка</value>
+  </data>
+  <data name="DetailBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Назад до галереї</value>
+  </data>
+  <data name="DetailBackLabel.Text" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="LibraryTitle.Text" xml:space="preserve">
+    <value>Бібліотека</value>
+  </data>
+  <data name="AddFolderButton.Content" xml:space="preserve">
+    <value>Додати папку</value>
+  </data>
+  <data name="AddFolderButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Додати папку</value>
+  </data>
+  <data name="ScanButton.Content" xml:space="preserve">
+    <value>Сканувати</value>
+  </data>
+  <data name="ScanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Сканувати зараз</value>
+  </data>
+  <data name="ScanProgress.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Триває робота з бібліотекою</value>
+  </data>
+  <data name="IndexingErrorText" xml:space="preserve">
+    <value>Фонову обробку зупинено: {0}</value>
+  </data>
+  <data name="FoldersHeader.Text" xml:space="preserve">
+    <value>Відстежувані папки</value>
+  </data>
+  <data name="FoldersList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Відстежувані папки</value>
+  </data>
+  <data name="ScreenshotsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Скріншоти</value>
+  </data>
+  <data name="EmptyTitle.Text" xml:space="preserve">
+    <value>Скріншотів ще немає</value>
+  </data>
+  <data name="EmptyHint.Text" xml:space="preserve">
+    <value>Додайте папку зі скріншотами. Після першого сканування вони з’являться тут.</value>
+  </data>
+  <data name="EmptyAddFolderButton.Content" xml:space="preserve">
+    <value>Додати папку</value>
+  </data>
+  <data name="EmptyAddFolderButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Додати папку</value>
+  </data>
+  <data name="ScanDoneTitle" xml:space="preserve">
+    <value>Сканування завершено</value>
+  </data>
+  <data name="ScanDoneMessage" xml:space="preserve">
+    <value>Нових: {0}, змінених: {1}, видалених: {2}.</value>
+  </data>
+  <data name="LibraryErrorTitle" xml:space="preserve">
+    <value>Не вдалося оновити бібліотеку</value>
+  </data>
+  <data name="FileSizeBytes" xml:space="preserve">
+    <value>{0} Б</value>
+  </data>
+  <data name="FileSizeKilobytes" xml:space="preserve">
+    <value>{0:0.#} КБ</value>
+  </data>
+  <data name="FileSizeMegabytes" xml:space="preserve">
+    <value>{0:0.#} МБ</value>
+  </data>
+  <data name="ModelCardTitle.Text" xml:space="preserve">
+    <value>Модель розпізнавання тексту</value>
+  </data>
+  <data name="ModelMissingText.Text" xml:space="preserve">
+    <value>Щоб читати текст зі скріншотів, потрібен файл моделі (близько 8 МБ, завантажується один раз). Усе інше працює і без неї.</value>
+  </data>
+  <data name="ModelInstalledText.Text" xml:space="preserve">
+    <value>Модель розпізнавання тексту встановлено</value>
+  </data>
+  <data name="ModelDownloadButton.Content" xml:space="preserve">
+    <value>Завантажити</value>
+  </data>
+  <data name="ModelDownloadButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Завантажити модель розпізнавання тексту</value>
+  </data>
+  <data name="ModelCancelButton.Content" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="ModelCancelButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Скасувати завантаження</value>
+  </data>
+  <data name="ModelImportButton.Content" xml:space="preserve">
+    <value>Імпортувати…</value>
+  </data>
+  <data name="ModelImportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Імпортувати файл моделі</value>
+  </data>
+  <data name="ModelProgressBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Завантаження моделі розпізнавання тексту</value>
+  </data>
+  <data name="ModelInstalledTitle" xml:space="preserve">
+    <value>Модель встановлено</value>
+  </data>
+  <data name="ModelInstalledMessage" xml:space="preserve">
+    <value>Файл моделі перевірено та встановлено.</value>
+  </data>
+  <data name="ModelErrorTitle" xml:space="preserve">
+    <value>Не вдалося встановити модель</value>
+  </data>
+  <data name="ModelDownloadRejected" xml:space="preserve">
+    <value>Завантажений файл не збігся з контрольною сумою й був видалений.</value>
+  </data>
+  <data name="ModelDownloadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити: {0}</value>
+  </data>
+  <data name="ModelImportRejected" xml:space="preserve">
+    <value>Цей файл не є відомим файлом моделі, тому його не встановлено.</value>
+  </data>
+  <data name="ModelImportFailed" xml:space="preserve">
+    <value>Не вдалося імпортувати файл: {0}</value>
+  </data>
+  <data name="DetailCopyButton.Content" xml:space="preserve">
+    <value>Копіювати текст</value>
+  </data>
+  <data name="DetailCopyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Копіювати текст</value>
+  </data>
+  <data name="DetailExplorerButton.Content" xml:space="preserve">
+    <value>Показати в Провіднику</value>
+  </data>
+  <data name="DetailExplorerButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Показати в Провіднику</value>
+  </data>
+  <data name="DetailErrorBar.Title" xml:space="preserve">
+    <value>Щось пішло не так</value>
+  </data>
+  <data name="DetailErrorBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Помилка</value>
+  </data>
+  <data name="DetailImage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Скріншот</value>
+  </data>
+  <data name="DetailImageRing.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Завантаження зображення</value>
+  </data>
+  <data name="DetailLoadingRing.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Завантаження скріншота</value>
+  </data>
+  <data name="DetailTextHeader.Text" xml:space="preserve">
+    <value>Розпізнаний текст</value>
+  </data>
+  <data name="DetailLines.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Розпізнаний текст</value>
+  </data>
+  <data name="DetailNotFound.Text" xml:space="preserve">
+    <value>Цього скріншота більше немає в бібліотеці.</value>
+  </data>
+  <data name="DetailStateNotReadYet" xml:space="preserve">
+    <value>Цей скріншот ще не прочитано. Його текст з’явиться тут, коли розпізнавання завершиться.</value>
+  </data>
+  <data name="DetailStateModelMissing" xml:space="preserve">
+    <value>Розпізнавання тексту не встановлено, тому цей скріншот не прочитано. Завантажте або імпортуйте модель на сторінці «Бібліотека».</value>
+  </data>
+  <data name="DetailStateNoText" xml:space="preserve">
+    <value>На цьому скріншоті тексту не знайдено.</value>
+  </data>
+  <data name="DetailStateFailed" xml:space="preserve">
+    <value>Не вдалося розпізнати текст на цьому скріншоті.</value>
+  </data>
+  <data name="DetailFileMissing" xml:space="preserve">
+    <value>Файлу більше немає на диску.</value>
+  </data>
+  <data name="DetailImageFailed" xml:space="preserve">
+    <value>Не вдалося відкрити зображення.</value>
+  </data>
+  <data name="DetailCopied" xml:space="preserve">
+    <value>Скопійовано</value>
+  </data>
+  <data name="DetailCopyFailed" xml:space="preserve">
+    <value>Не вдалося скопіювати текст: {0}</value>
+  </data>
+  <data name="DetailExplorerFailed" xml:space="preserve">
+    <value>Не вдалося відкрити Провідник: {0}</value>
+  </data>
+  <data name="DetailLoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити скріншот: {0}</value>
+  </data>
+  <data name="DetailInfoFormat" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+  </data>
+  <data name="DetailInfoFormatNoDimensions" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="DetailDimensions" xml:space="preserve">
+    <value>{0} × {1} px</value>
+  </data>
+</root>

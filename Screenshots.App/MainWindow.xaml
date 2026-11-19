@@ -12,10 +12,28 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="64" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Grid.Resources>
+            <!-- A rail entry: icon over a caption, no border or fill of its own. Selection is drawn behind it. -->
+            <Style x:Key="RailButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Width" Value="56" />
+                <Setter Property="Height" Value="52" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+        </Grid.Resources>
 
         <!-- The drag area of the custom title bar. -->
-        <Grid x:Name="AppTitleBar" Height="32">
+        <Grid x:Name="AppTitleBar" Grid.ColumnSpan="2" Height="32">
             <TextBlock
                 x:Uid="AppTitle"
                 Margin="16,0,0,0"
@@ -23,25 +41,100 @@
                 Style="{StaticResource CaptionTextBlockStyle}" />
         </Grid>
 
-        <!-- Disabled until the database is ready; MainWindow.NavigateToLibrary turns it on. -->
-        <NavigationView
-            x:Name="Navigation"
-            Grid.Row="1"
-            IsEnabled="False"
-            IsBackButtonVisible="Visible"
-            IsBackEnabled="False"
-            IsSettingsVisible="False"
-            IsPaneToggleButtonVisible="False"
-            OpenPaneLength="200"
-            PaneDisplayMode="Left"
-            BackRequested="Navigation_BackRequested"
-            ItemInvoked="Navigation_ItemInvoked"
-            SelectionChanged="Navigation_SelectionChanged">
-            <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="LibraryItem" x:Uid="NavLibrary" Icon="Pictures" Tag="library" />
-            </NavigationView.MenuItems>
+            <!-- Navigation rail: spans the content row and the status bar row, so it keeps its height when the
+                 status bar appears. Disabled until the database is ready; MainWindow.NavigateToGallery turns it on.
+                 NavigationView cannot show a label under an icon, so the rail is built from buttons. -->
+            <ContentControl
+                x:Name="Rail"
+                Grid.Row="1"
+                Grid.RowSpan="2"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch"
+                IsEnabled="False">
+            <Grid Padding="0,8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <Frame x:Name="ContentFrame" Navigated="ContentFrame_Navigated" />
-        </NavigationView>
+                <StackPanel Spacing="4">
+                    <Grid Height="56">
+                        <Border x:Name="GallerySelection" Margin="4,0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="{StaticResource ControlCornerRadius}" Visibility="Collapsed" />
+                        <Rectangle x:Name="GalleryBar" Width="3" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
+                        <Button x:Uid="NavGallery" Tag="gallery" Click="Rail_Click" Style="{StaticResource RailButtonStyle}">
+                            <StackPanel Spacing="4">
+                                <FontIcon HorizontalAlignment="Center" FontSize="20" Glyph="&#xEB9F;" />
+                                <TextBlock x:Uid="NavGalleryLabel" HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <Grid Height="56">
+                        <Border x:Name="AlbumsSelection" Margin="4,0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="{StaticResource ControlCornerRadius}" Visibility="Collapsed" />
+                        <Rectangle x:Name="AlbumsBar" Width="3" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
+                        <Button x:Uid="NavAlbums" Tag="albums" Click="Rail_Click" Style="{StaticResource RailButtonStyle}">
+                            <StackPanel Spacing="4">
+                                <FontIcon HorizontalAlignment="Center" FontSize="20" Glyph="&#xE8B7;" />
+                                <TextBlock x:Uid="NavAlbumsLabel" HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+
+                <Grid Grid.Row="2" Height="56">
+                    <Border x:Name="SettingsSelection" Margin="4,0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="{StaticResource ControlCornerRadius}" Visibility="Collapsed" />
+                    <Rectangle x:Name="SettingsBar" Width="3" Height="16" HorizontalAlignment="Left" VerticalAlignment="Center" RadiusX="1.5" RadiusY="1.5" Fill="{ThemeResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
+                    <Button x:Uid="NavSettings" Tag="settings" Click="Rail_Click" Style="{StaticResource RailButtonStyle}">
+                        <StackPanel Spacing="4">
+                            <FontIcon HorizontalAlignment="Center" FontSize="20" Glyph="&#xE713;" />
+                            <TextBlock x:Uid="NavSettingsLabel" HorizontalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Grid>
+            </ContentControl>
+
+        <Frame
+            x:Name="ContentFrame"
+            Grid.Row="1"
+            Grid.Column="1"
+            Navigated="ContentFrame_Navigated" />
+
+        <!-- Status bar: only while background work runs or is paused with work left. Right side only,
+             under the content column, so the rail stays where it is. -->
+        <Grid
+            Grid.Row="2"
+            Grid.Column="1"
+            Padding="12,4"
+            Visibility="{x:Bind Status.IsVisible, Mode=OneWay}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                <FontIcon
+                    VerticalAlignment="Center"
+                    FontSize="14"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Glyph="&#xE72C;" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind Status.Text, Mode=OneWay}" />
+                <ProgressBar
+                    x:Uid="StatusProgressBar"
+                    Width="96"
+                    VerticalAlignment="Center"
+                    Maximum="{x:Bind Status.Maximum, Mode=OneWay}"
+                    Value="{x:Bind Status.Value, Mode=OneWay}"
+                    Visibility="{x:Bind Status.IsProgressVisible, Mode=OneWay}" />
+                <Button
+                    Padding="8,4"
+                    AutomationProperties.Name="{x:Bind Status.ToggleLabel, Mode=OneWay}"
+                    Command="{x:Bind Status.TogglePauseCommand}"
+                    ToolTipService.ToolTip="{x:Bind Status.ToggleLabel, Mode=OneWay}"
+                    Visibility="{x:Bind Status.IsProgressVisible, Mode=OneWay}">
+                    <FontIcon FontSize="14" Glyph="{x:Bind Status.ToggleGlyph, Mode=OneWay}" />
+                </Button>
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>

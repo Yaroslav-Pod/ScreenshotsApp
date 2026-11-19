@@ -8,12 +8,14 @@ namespace Screenshots.Core.Pipeline;
 /// <param name="Remaining">Screenshots that still have work for an available stage.</param>
 /// <param name="LastProcessedId">The screenshot just finished with, or null for a status that is not about one.</param>
 /// <param name="Error">Why the loop stopped when something unexpected broke (a database error); otherwise null.</param>
+/// <param name="IsPaused">True while the user has paused the work; the loop does not run until it is resumed.</param>
 public sealed record IndexingStatus(
     bool IsRunning,
     int Total,
     int Remaining,
     long? LastProcessedId = null,
-    string? Error = null)
+    string? Error = null,
+    bool IsPaused = false)
 {
     /// <summary>Screenshots with nothing left to do.</summary>
     public int Done => Total - Remaining;

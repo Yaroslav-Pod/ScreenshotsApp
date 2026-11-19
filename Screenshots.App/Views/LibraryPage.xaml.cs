@@ -11,8 +11,6 @@ public sealed partial class LibraryPage : Page
 {
     public LibraryViewModel ViewModel { get; }
 
-    public IndexingStatusViewModel IndexingStatus { get; }
-
     public ModelViewModel Model { get; }
 
     public LibraryPage()
@@ -21,7 +19,6 @@ public sealed partial class LibraryPage : Page
         // ViewModels are fetched here instead of being passed in.
         var services = ((App)Application.Current).Services;
         ViewModel = services.GetRequiredService<LibraryViewModel>();
-        IndexingStatus = services.GetRequiredService<IndexingStatusViewModel>();
         Model = services.GetRequiredService<ModelViewModel>();
 
         // The frame keeps this page (and the tile grid with its scroll position) while a screenshot is open,

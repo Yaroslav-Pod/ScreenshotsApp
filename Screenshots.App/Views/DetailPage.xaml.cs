@@ -54,6 +54,14 @@ public sealed partial class DetailPage : Page
         }
     }
 
+    private void Back_Click(object sender, RoutedEventArgs e)
+    {
+        if (Frame.CanGoBack)
+        {
+            Frame.GoBack();
+        }
+    }
+
     // The mouse's "back" side button.
     private void Page_PointerPressed(object sender, PointerRoutedEventArgs e)
     {

@@ -18,6 +18,7 @@ public sealed class IndexingService
     private Task _loop = Task.CompletedTask;
     private bool _running;
     private bool _startedAgain;
+    private bool _paused;
 
     internal IndexingService(StageRunner runner, StageRepository queue)
     {
@@ -31,14 +32,31 @@ public sealed class IndexingService
     /// </summary>
     public event EventHandler<IndexingStatus>? StatusChanged;
 
+    /// <summary>True from <see cref="PauseAsync"/> until <see cref="Resume"/>.</summary>
+    public bool IsPaused
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _paused;
+            }
+        }
+    }
+
     /// <summary>
     /// Makes sure the queue is being worked through. Call it after a scan or at app start; calling it
-    /// while the loop runs makes the loop look at the queue again before it stops.
+    /// while the loop runs makes the loop look at the queue again before it stops. While paused it does nothing.
     /// </summary>
     public void Start()
     {
         lock (_gate)
         {
+            if (_paused)
+            {
+                return;
+            }
+
             if (_running)
             {
                 _startedAgain = true;
@@ -64,6 +82,43 @@ public sealed class IndexingService
         }
 
         await loop;
+    }
+
+    /// <summary>
+    /// Pauses: the screenshot in progress is cancelled and goes back to Pending, and nothing runs
+    /// until <see cref="Resume"/>. Raises a status with <see cref="IndexingStatus.IsPaused"/> set,
+    /// also when the loop was idle. Safe to call when already paused.
+    /// </summary>
+    public async Task PauseAsync()
+    {
+        Task loop;
+        bool loopWasRunning;
+        lock (_gate)
+        {
+            _paused = true;
+            loopWasRunning = _running;
+            _cancellation?.Cancel();
+            loop = _loop;
+        }
+
+        await loop;
+
+        // A running loop reports its own end; an idle one has nobody to tell the listeners.
+        if (!loopWasRunning)
+        {
+            Raise(await FinalStatusAsync(error: null));
+        }
+    }
+
+    /// <summary>Ends a pause and works through the queue again.</summary>
+    public void Resume()
+    {
+        lock (_gate)
+        {
+            _paused = false;
+        }
+
+        Start();
     }
 
     private async Task LoopAsync(CancellationToken cancellationToken)
@@ -125,7 +180,7 @@ public sealed class IndexingService
     private async Task<IndexingStatus> StatusAsync(bool isRunning, long? lastProcessedId, string? error, CancellationToken cancellationToken)
     {
         var (total, remaining) = await _runner.GetProgressAsync(cancellationToken);
-        return new IndexingStatus(isRunning, total, remaining, lastProcessedId, error);
+        return new IndexingStatus(isRunning, total, remaining, lastProcessedId, error, IsPaused);
     }
 
     // After a stop the token is cancelled, so the counts are read without it.
@@ -138,7 +193,7 @@ public sealed class IndexingService
         catch (Exception ex)
         {
             // If even counting fails (database gone), still tell listeners the loop has ended.
-            return new IndexingStatus(false, 0, 0, null, error ?? ex.Message);
+            return new IndexingStatus(false, 0, 0, null, error ?? ex.Message, IsPaused);
         }
     }
 

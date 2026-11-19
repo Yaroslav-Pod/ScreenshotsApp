@@ -59,6 +59,7 @@ namespace Screenshots.App
             services.AddSingleton<IAppPaths, PackagedAppPaths>();
             services.AddScreenshotsCore();
             services.AddPaddleOcr();
+            services.AddSingleton<AppSettings>();
             services.AddSingleton<MainWindow>();
             services.AddSingleton<FolderPickerService>();
             services.AddSingleton<FilePickerService>();
@@ -93,13 +94,20 @@ namespace Screenshots.App
                 return;
             }
 
-            // Created here, on the UI thread, before the work starts: it posts status updates back to the thread that made it.
-            _ = Services.GetRequiredService<IndexingStatusViewModel>();
-
+            // The window already created the status view model on the UI thread, so it hears every status from here on.
             // Picks up screenshots the last run did not finish. With nothing to do it ends at once.
-            Services.GetRequiredService<IndexingService>().Start();
+            // A pause chosen in the last run stays: the status bar then offers to resume.
+            var indexing = Services.GetRequiredService<IndexingService>();
+            if (Services.GetRequiredService<AppSettings>().IndexingPaused)
+            {
+                await indexing.PauseAsync();
+            }
+            else
+            {
+                indexing.Start();
+            }
 
-            _window.NavigateToLibrary();
+            _window.NavigateToGallery();
         }
 
         private async Task ShowDatabaseErrorAsync(Exception error)

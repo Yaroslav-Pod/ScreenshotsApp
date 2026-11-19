@@ -6,7 +6,7 @@
     xmlns:conv="using:Screenshots.App.Converters"
     xmlns:vm="using:Screenshots.App.ViewModels">
 
-    <!-- Rows: header, status (progress, messages, model card), watched folders, screenshots (takes the rest). The screenshot list sits
+    <!-- Rows: header, status (messages, model card), watched folders, screenshots (takes the rest). The screenshot list sits
          directly in the star row, not in a ScrollViewer or StackPanel, so it keeps UI virtualization. -->
     <Grid Padding="24" RowSpacing="12">
         <Grid.RowDefinitions>
@@ -44,18 +44,6 @@
                 IsIndeterminate="True"
                 Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
 
-            <!-- Background work: hidden when idle. Text and bar share one visibility; the bar alone is hidden for an error. -->
-            <StackPanel Spacing="4" Visibility="{x:Bind IndexingStatus.IsVisible, Mode=OneWay}">
-                <TextBlock
-                    Text="{x:Bind IndexingStatus.Text, Mode=OneWay}"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}" />
-                <ProgressBar
-                    x:Uid="IndexingProgressBar"
-                    Maximum="{x:Bind IndexingStatus.Maximum, Mode=OneWay}"
-                    Value="{x:Bind IndexingStatus.Value, Mode=OneWay}"
-                    Visibility="{x:Bind IndexingStatus.IsProgressVisible, Mode=OneWay}" />
-            </StackPanel>
             <InfoBar
                 IsOpen="{x:Bind ViewModel.IsMessageOpen, Mode=TwoWay}"
                 Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}"
