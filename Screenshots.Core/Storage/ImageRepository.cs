@@ -74,6 +74,16 @@ internal sealed class ImageRepository
                 cancellationToken: cancellationToken)),
             cancellationToken);
 
+    /// <summary>Stores the file creation time (Unix milliseconds UTC) the metadata stage read.</summary>
+    public Task SaveCtimeAsync(long imageId, long ctimeUnixMs, CancellationToken cancellationToken = default) =>
+        _db.WriteAsync(
+            (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+                "UPDATE images SET ctime = @ctimeUnixMs WHERE id = @imageId",
+                new { imageId, ctimeUnixMs },
+                transaction,
+                cancellationToken: cancellationToken)),
+            cancellationToken);
+
     /// <summary>Stores where the thumbnail stage wrote the thumbnail file.</summary>
     public Task SaveThumbnailPathAsync(long imageId, string thumbnailPath, CancellationToken cancellationToken = default) =>
         _db.WriteAsync(
