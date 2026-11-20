@@ -72,8 +72,17 @@
   <data name="DetailBackLabel.Text" xml:space="preserve">
     <value>Back</value>
   </data>
-  <data name="LibraryTitle.Text" xml:space="preserve">
-    <value>Library</value>
+  <data name="GalleryTitle.Text" xml:space="preserve">
+    <value>All screenshots</value>
+  </data>
+  <data name="GalleryGrid.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Screenshots</value>
+  </data>
+  <data name="GalleryLoadingRing.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Loading screenshots</value>
+  </data>
+  <data name="NoScreenshotsText.Text" xml:space="preserve">
+    <value>No screenshots were found in your albums yet.</value>
   </data>
   <data name="AddFolderButton.Content" xml:space="preserve">
     <value>Add folder</value>
@@ -99,14 +108,11 @@
   <data name="FoldersList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Watched folders</value>
   </data>
-  <data name="ScreenshotsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Screenshots</value>
-  </data>
   <data name="EmptyTitle.Text" xml:space="preserve">
-    <value>No screenshots yet</value>
+    <value>Nothing here yet</value>
   </data>
   <data name="EmptyHint.Text" xml:space="preserve">
-    <value>Add a folder that contains your screenshots. They are listed here after the first scan.</value>
+    <value>Add a folder with screenshots: the app will find the images and read the text on them.</value>
   </data>
   <data name="EmptyAddFolderButton.Content" xml:space="preserve">
     <value>Add folder</value>
@@ -223,7 +229,7 @@
     <value>This screenshot has not been read yet. Its text appears here when the reading is done.</value>
   </data>
   <data name="DetailStateModelMissing" xml:space="preserve">
-    <value>Text recognition is not installed, so this screenshot has not been read. Download or import the model on the Library page.</value>
+    <value>Text recognition is not installed, so this screenshot has not been read. Download or import the model in Settings.</value>
   </data>
   <data name="DetailStateNoText" xml:space="preserve">
     <value>No text was found in this screenshot.</value>
@@ -257,5 +263,167 @@
   </data>
   <data name="DetailDimensions" xml:space="preserve">
     <value>{0} × {1} px</value>
+  </data>
+  <data name="GalleryFilter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="GalleryFilterAll.Text" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="GalleryFilterWithText.Text" xml:space="preserve">
+    <value>With text</value>
+  </data>
+  <data name="GalleryFilterWithoutText.Text" xml:space="preserve">
+    <value>Without text</value>
+  </data>
+  <data name="GalleryFilterWithErrors.Text" xml:space="preserve">
+    <value>With errors</value>
+  </data>
+  <data name="GallerySort.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="GallerySortModified.Text" xml:space="preserve">
+    <value>Date modified</value>
+  </data>
+  <data name="GallerySortCreated.Text" xml:space="preserve">
+    <value>Date created</value>
+  </data>
+  <data name="GallerySortName.Text" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="GallerySortSize.Text" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="GallerySortAspect.Text" xml:space="preserve">
+    <value>Aspect ratio</value>
+  </data>
+  <data name="GallerySortDescending.Text" xml:space="preserve">
+    <value>Descending</value>
+  </data>
+  <data name="GallerySortAscending.Text" xml:space="preserve">
+    <value>Ascending</value>
+  </data>
+  <data name="GalleryChip.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Position in the list</value>
+  </data>
+  <data name="BucketSizeSmall" xml:space="preserve">
+    <value>Under 100 KB</value>
+  </data>
+  <data name="BucketSizeMedium" xml:space="preserve">
+    <value>100 KB to 1 MB</value>
+  </data>
+  <data name="BucketSizeLarge" xml:space="preserve">
+    <value>1 MB to 10 MB</value>
+  </data>
+  <data name="BucketSizeHuge" xml:space="preserve">
+    <value>Over 10 MB</value>
+  </data>
+  <data name="BucketLandscape" xml:space="preserve">
+    <value>Landscape</value>
+  </data>
+  <data name="BucketPortrait" xml:space="preserve">
+    <value>Portrait</value>
+  </data>
+  <data name="BucketSquare" xml:space="preserve">
+    <value>Square</value>
+  </data>
+  <data name="BucketUnknownShape" xml:space="preserve">
+    <value>Size not read yet</value>
+  </data>
+  <data name="GallerySearch.PlaceholderText" xml:space="preserve">
+    <value>Search screenshots</value>
+  </data>
+  <data name="GallerySearch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Search screenshots</value>
+  </data>
+  <data name="GalleryScrollBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Screenshots scrollbar</value>
+  </data>
+  <data name="GalleryAlbum.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Album</value>
+  </data>
+  <data name="GalleryAlbumAll" xml:space="preserve">
+    <value>All albums</value>
+  </data>
+  <data name="GalleryTileSize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Tile size</value>
+  </data>
+  <data name="GalleryNoMatchTitle.Text" xml:space="preserve">
+    <value>No screenshots match</value>
+  </data>
+  <data name="GalleryNoMatchHint.Text" xml:space="preserve">
+    <value>Change the filter or the album, or reset them.</value>
+  </data>
+  <data name="GalleryNoMatchReset.Content" xml:space="preserve">
+    <value>Reset filters</value>
+  </data>
+  <data name="GalleryNoMatchReset.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Reset filters</value>
+  </data>
+  <data name="GalleryModelBar.Message" xml:space="preserve">
+    <value>To search by text, download the text recognition model.</value>
+  </data>
+  <data name="GalleryModelBarButton.Content" xml:space="preserve">
+    <value>Open settings</value>
+  </data>
+  <data name="GalleryModelBarButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Open settings</value>
+  </data>
+  <data name="GalleryInfoToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Information panel</value>
+  </data>
+  <data name="InfoTitle.Text" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="InfoClose.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Close the information panel</value>
+  </data>
+  <data name="InfoCopy.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Copy text</value>
+  </data>
+  <data name="InfoPreview.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Preview of the selected screenshot</value>
+  </data>
+  <data name="InfoEmpty.Text" xml:space="preserve">
+    <value>Select a screenshot to see its details.</value>
+  </data>
+  <data name="InfoGeneralHeader.Text" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="InfoName.Text" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="InfoAlbum.Text" xml:space="preserve">
+    <value>Album</value>
+  </data>
+  <data name="InfoSize.Text" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="InfoResolution.Text" xml:space="preserve">
+    <value>Resolution</value>
+  </data>
+  <data name="InfoCreated.Text" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="InfoModified.Text" xml:space="preserve">
+    <value>Modified</value>
+  </data>
+  <data name="InfoText.Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="InfoTextRead" xml:space="preserve">
+    <value>Recognized · lines: {0}</value>
+  </data>
+  <data name="InfoTextNotReadYet" xml:space="preserve">
+    <value>Not read yet</value>
+  </data>
+  <data name="InfoTextModelMissing" xml:space="preserve">
+    <value>Model not installed</value>
+  </data>
+  <data name="InfoTextNoText" xml:space="preserve">
+    <value>No text found</value>
+  </data>
+  <data name="InfoTextFailed" xml:space="preserve">
+    <value>Recognition failed</value>
   </data>
 </root>

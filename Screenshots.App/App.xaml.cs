@@ -63,7 +63,8 @@ namespace Screenshots.App
             services.AddSingleton<MainWindow>();
             services.AddSingleton<FolderPickerService>();
             services.AddSingleton<FilePickerService>();
-            services.AddSingleton<LibraryViewModel>();
+            services.AddSingleton<AlbumsViewModel>();
+            services.AddSingleton<GalleryViewModel>();
             services.AddSingleton<IndexingStatusViewModel>();
             services.AddSingleton<ModelViewModel>();
 

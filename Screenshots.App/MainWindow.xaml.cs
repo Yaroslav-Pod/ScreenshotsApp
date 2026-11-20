@@ -1,4 +1,5 @@
 using System;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -24,12 +25,39 @@ namespace Screenshots.App
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(AppTitleBar);
 
+            // The presenter's minimum size is in physical pixels, so it is set once the content is in the window and
+            // knows its scale, and again whenever the scale changes (the window moves to another screen).
+            if (Content is FrameworkElement root)
+            {
+                root.Loaded += (_, _) =>
+                {
+                    ApplyMinimumSize();
+                    root.XamlRoot.Changed += (_, _) => ApplyMinimumSize();
+                };
+            }
+
             _rail =
             [
                 ("gallery", GallerySelection, GalleryBar),
                 ("albums", AlbumsSelection, AlbumsBar),
                 ("settings", SettingsSelection, SettingsBar),
             ];
+        }
+
+        // The smallest the window can be, in device-independent pixels: the size the gallery toolbar is fitted to,
+        // 1567 x 1182 physical pixels at 200% scale.
+        private const double MinWidthDip = 784;
+        private const double MinHeightDip = 591;
+
+        private void ApplyMinimumSize()
+        {
+            if (Content.XamlRoot is not { } root || AppWindow.Presenter is not OverlappedPresenter presenter)
+            {
+                return;
+            }
+
+            presenter.PreferredMinimumWidth = (int)Math.Ceiling(MinWidthDip * root.RasterizationScale);
+            presenter.PreferredMinimumHeight = (int)Math.Ceiling(MinHeightDip * root.RasterizationScale);
         }
 
         /// <summary>Called once the database is migrated; until then no page is shown or loaded.</summary>
@@ -41,7 +69,7 @@ namespace Screenshots.App
 
         private static Type PageFor(string tag) => tag switch
         {
-            "gallery" => typeof(LibraryPage),
+            "gallery" => typeof(GalleryPage),
             "albums" => typeof(AlbumsPage),
             _ => typeof(SettingsPage),
         };
@@ -54,7 +82,8 @@ namespace Screenshots.App
 
         private void Rail_Click(object sender, RoutedEventArgs e) => NavigateTo((string)((Button)sender).Tag);
 
-        private void NavigateTo(string tag)
+        /// <summary>Shows the page of a rail entry ("gallery", "albums" or "settings"), as a click on the rail does.</summary>
+        public void NavigateTo(string tag)
         {
             var page = PageFor(tag);
             if (ContentFrame.CurrentSourcePageType == page)
@@ -63,7 +92,7 @@ namespace Screenshots.App
             }
 
             // Clicking Gallery while a screenshot is open goes back to the list instead of stacking a second one.
-            if (page == typeof(LibraryPage) && ContentFrame.CurrentSourcePageType == typeof(DetailPage) && ContentFrame.CanGoBack)
+            if (page == typeof(GalleryPage) && ContentFrame.CurrentSourcePageType == typeof(DetailPage) && ContentFrame.CanGoBack)
             {
                 ContentFrame.GoBack();
                 return;

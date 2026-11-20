@@ -1,5 +1,7 @@
 using Dapper;
 using Screenshots.Core.Library;
+using Screenshots.Core.Pipeline;
+using Screenshots.Core.Stages;
 
 namespace Screenshots.Core.Storage;
 
@@ -7,10 +9,10 @@ namespace Screenshots.Core.Storage;
 internal sealed record FolderRow(long Id, string Path);
 
 /// <summary>
-/// One <c>images</c> row as listed; <c>Mtime</c> is Unix milliseconds UTC. <c>Width</c>, <c>Height</c>
-/// and <c>ThumbPath</c> are null until their stage has run.
+/// One <c>images</c> row as listed; <c>Mtime</c> and <c>Ctime</c> are Unix milliseconds UTC. <c>Ctime</c>,
+/// <c>Width</c>, <c>Height</c> and <c>ThumbPath</c> are null until their stage has run.
 /// </summary>
-internal sealed record ImageRow(long Id, string Path, long Size, long Mtime, long? Width, long? Height, string? ThumbPath);
+internal sealed record ImageRow(long Id, string Path, long Size, long Mtime, long? Ctime, long? Width, long? Height, string? ThumbPath);
 
 /// <summary>All SQL for the <c>folders</c> and <c>images</c> tables.</summary>
 internal sealed class ImageRepository
@@ -41,17 +43,79 @@ internal sealed class ImageRepository
         return rows.AsList();
     }
 
+    // The text filters as SQL conditions on the alias "i". They are fixed strings picked by the enum, so no
+    // caller text reaches the SQL; the values come in as parameters. They match how the detail service
+    // decides a screenshot's text state, so a tile found by a filter shows the same state on its detail page.
+    private const string HasLines = "EXISTS (SELECT 1 FROM ocr_lines l WHERE l.image_id = i.id)";
+
+    private const string ReadWithoutText =
+        "NOT EXISTS (SELECT 1 FROM ocr_lines l WHERE l.image_id = i.id) " +
+        "AND EXISTS (SELECT 1 FROM image_stage s WHERE s.image_id = i.id AND s.stage = @ocrStage AND s.status = @done)";
+
+    private const string AttemptsUsedUp =
+        "EXISTS (SELECT 1 FROM image_stage s WHERE s.image_id = i.id AND s.status = @failed AND s.attempts >= @maxAttempts)";
+
+    // The sort keys as SQL on the alias "i", picked by the enum like the filters above. Every integer key sorts as a
+    // number. The aspect ratio puts a screenshot whose size is not known (or has no height) after all others: the
+    // first term is 0 for a known size and 1 for an unknown one, and it always sorts ascending, whatever the direction.
+    private const string UnknownShape = "(i.width IS NULL OR i.height IS NULL OR i.height = 0)";
+
     /// <summary>
-    /// Newest first. <c>mtime</c> is an integer, so it sorts as a number; the id breaks ties
-    /// so two screenshots with the same time never swap places between calls.
+    /// The screenshots that match the query, in its order. The database orders by the chosen key (modified time,
+    /// creation time or size; the creation time falls back to the modified time while it is not read yet; the
+    /// aspect ratio is width divided by height with unknown sizes last), and the id breaks ties in the same direction
+    /// so equal keys never swap places between calls. A name sort orders here, by file name ignoring case, again
+    /// with the id as the tie-break.
     /// </summary>
-    public async Task<IReadOnlyList<ImageRow>> GetScreenshotsAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ImageRow>> GetScreenshotsAsync(GalleryQuery query, CancellationToken cancellationToken = default)
     {
+        var textCondition = query.Text switch
+        {
+            TextFilter.WithText => HasLines,
+            TextFilter.WithoutText => ReadWithoutText,
+            TextFilter.WithErrors => AttemptsUsedUp,
+            _ => "1 = 1",
+        };
+
+        var direction = query.Direction == SortDirection.Ascending ? "ASC" : "DESC";
+        var orderBy = query.Sort switch
+        {
+            GallerySort.Created => $"COALESCE(i.ctime, i.mtime) {direction}, i.id {direction}",
+            GallerySort.Size => $"i.size {direction}, i.id {direction}",
+            GallerySort.AspectRatio =>
+                $"{UnknownShape} ASC, CASE WHEN {UnknownShape} THEN 0 ELSE CAST(i.width AS REAL) / i.height END {direction}, i.id {direction}",
+            _ => $"i.mtime {direction}, i.id {direction}",
+        };
+
+        var sql =
+            "SELECT i.id AS Id, i.path AS Path, i.size AS Size, i.mtime AS Mtime, i.ctime AS Ctime, i.width AS Width, i.height AS Height, i.thumb_path AS ThumbPath " +
+            "FROM images i " +
+            "WHERE (@folderId IS NULL OR i.folder_id = @folderId) AND " + textCondition + " " +
+            "ORDER BY " + orderBy;
+
         using var connection = _db.OpenRead();
-        var rows = await connection.QueryAsync<ImageRow>(new CommandDefinition(
-            "SELECT id AS Id, path AS Path, size AS Size, mtime AS Mtime, width AS Width, height AS Height, thumb_path AS ThumbPath FROM images ORDER BY mtime DESC, id DESC",
-            cancellationToken: cancellationToken));
-        return rows.AsList();
+        var rows = (await connection.QueryAsync<ImageRow>(new CommandDefinition(
+            sql,
+            new
+            {
+                folderId = query.FolderId,
+                ocrStage = OcrStage.StageName,
+                done = (int)StageState.Done,
+                failed = (int)StageState.Failed,
+                maxAttempts = StageRunner.MaxAttempts,
+            },
+            cancellationToken: cancellationToken))).AsList();
+
+        if (query.Sort == GallerySort.Name)
+        {
+            var byName = rows.OrderBy(row => Path.GetFileName(row.Path), StringComparer.CurrentCultureIgnoreCase);
+            rows = (query.Direction == SortDirection.Ascending
+                ? byName.ThenBy(row => row.Id)
+                : rows.OrderByDescending(row => Path.GetFileName(row.Path), StringComparer.CurrentCultureIgnoreCase).ThenByDescending(row => row.Id))
+                .ToList();
+        }
+
+        return rows;
     }
 
     /// <summary>One listed row by id, or null when it no longer exists.</summary>
@@ -59,7 +123,7 @@ internal sealed class ImageRepository
     {
         using var connection = _db.OpenRead();
         return await connection.QueryFirstOrDefaultAsync<ImageRow>(new CommandDefinition(
-            "SELECT id AS Id, path AS Path, size AS Size, mtime AS Mtime, width AS Width, height AS Height, thumb_path AS ThumbPath FROM images WHERE id = @id",
+            "SELECT id AS Id, path AS Path, size AS Size, mtime AS Mtime, ctime AS Ctime, width AS Width, height AS Height, thumb_path AS ThumbPath FROM images WHERE id = @id",
             new { id },
             cancellationToken: cancellationToken));
     }

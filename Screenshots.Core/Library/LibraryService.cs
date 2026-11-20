@@ -36,9 +36,13 @@ public sealed class LibraryService
     }
 
     /// <summary>Every screenshot the last scans found, newest first. Does not touch the disk.</summary>
-    public async Task<IReadOnlyList<LibraryScreenshot>> GetScreenshotsAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<LibraryScreenshot>> GetScreenshotsAsync(CancellationToken cancellationToken = default) =>
+        GetScreenshotsAsync(GalleryQuery.Default, cancellationToken);
+
+    /// <summary>The screenshots that match the query, in the query's order. Does not touch the disk.</summary>
+    public async Task<IReadOnlyList<LibraryScreenshot>> GetScreenshotsAsync(GalleryQuery query, CancellationToken cancellationToken = default)
     {
-        var rows = await _images.GetScreenshotsAsync(cancellationToken);
+        var rows = await _images.GetScreenshotsAsync(query, cancellationToken);
         return rows.Select(ToScreenshot).ToList();
     }
 
@@ -54,6 +58,7 @@ public sealed class LibraryService
         row.Path,
         row.Size,
         DateTimeOffset.FromUnixTimeMilliseconds(row.Mtime),
+        DateTimeOffset.FromUnixTimeMilliseconds(row.Ctime ?? row.Mtime),
         (int?)row.Width,
         (int?)row.Height,
         row.ThumbPath);

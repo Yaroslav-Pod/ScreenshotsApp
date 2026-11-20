@@ -12,7 +12,7 @@ using Screenshots.Core.Packs;
 namespace Screenshots.App.ViewModels;
 
 /// <summary>
-/// State and commands of the text recognition model card on the Library page: download, cancel and
+/// State and commands of the text recognition model card on the Settings page: download, cancel and
 /// import. One instance lives for the whole run, so a download keeps going while the user visits another page.
 /// </summary>
 public sealed partial class ModelViewModel : ObservableObject
@@ -28,11 +28,13 @@ public sealed partial class ModelViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCardVisible))]
     [NotifyPropertyChangedFor(nameof(IsCompactVisible))]
+    [NotifyPropertyChangedFor(nameof(IsMissing))]
     public partial bool HasChecked { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCardVisible))]
     [NotifyPropertyChangedFor(nameof(IsCompactVisible))]
+    [NotifyPropertyChangedFor(nameof(IsMissing))]
     public partial bool IsInstalled { get; private set; }
 
     /// <summary>True during a download or an import; Download and Import are disabled meanwhile.</summary>
@@ -61,6 +63,9 @@ public sealed partial class ModelViewModel : ObservableObject
 
     [ObservableProperty]
     public partial InfoBarSeverity MessageSeverity { get; private set; } = InfoBarSeverity.Informational;
+
+    /// <summary>True once the models folder was checked and the model is not there; the gallery's bar uses it.</summary>
+    public bool IsMissing => HasChecked && !IsInstalled;
 
     /// <summary>The full card: shown while the model is missing, including during its download.</summary>
     public bool IsCardVisible => HasChecked && !IsInstalled;

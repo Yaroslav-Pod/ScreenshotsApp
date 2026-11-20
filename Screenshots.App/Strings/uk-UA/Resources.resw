@@ -72,8 +72,17 @@
   <data name="DetailBackLabel.Text" xml:space="preserve">
     <value>Назад</value>
   </data>
-  <data name="LibraryTitle.Text" xml:space="preserve">
-    <value>Бібліотека</value>
+  <data name="GalleryTitle.Text" xml:space="preserve">
+    <value>Усі скріншоти</value>
+  </data>
+  <data name="GalleryGrid.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Скріншоти</value>
+  </data>
+  <data name="GalleryLoadingRing.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Завантаження скріншотів</value>
+  </data>
+  <data name="NoScreenshotsText.Text" xml:space="preserve">
+    <value>У ваших альбомах ще не знайдено скріншотів.</value>
   </data>
   <data name="AddFolderButton.Content" xml:space="preserve">
     <value>Додати папку</value>
@@ -99,14 +108,11 @@
   <data name="FoldersList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Відстежувані папки</value>
   </data>
-  <data name="ScreenshotsList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Скріншоти</value>
-  </data>
   <data name="EmptyTitle.Text" xml:space="preserve">
-    <value>Скріншотів ще немає</value>
+    <value>Тут поки порожньо</value>
   </data>
   <data name="EmptyHint.Text" xml:space="preserve">
-    <value>Додайте папку зі скріншотами. Після першого сканування вони з’являться тут.</value>
+    <value>Додайте папку зі скріншотами — програма знайде зображення і розпізнає на них текст.</value>
   </data>
   <data name="EmptyAddFolderButton.Content" xml:space="preserve">
     <value>Додати папку</value>
@@ -223,7 +229,7 @@
     <value>Цей скріншот ще не прочитано. Його текст з’явиться тут, коли розпізнавання завершиться.</value>
   </data>
   <data name="DetailStateModelMissing" xml:space="preserve">
-    <value>Розпізнавання тексту не встановлено, тому цей скріншот не прочитано. Завантажте або імпортуйте модель на сторінці «Бібліотека».</value>
+    <value>Розпізнавання тексту не встановлено, тому цей скріншот не прочитано. Завантажте або імпортуйте модель у налаштуваннях.</value>
   </data>
   <data name="DetailStateNoText" xml:space="preserve">
     <value>На цьому скріншоті тексту не знайдено.</value>
@@ -257,5 +263,167 @@
   </data>
   <data name="DetailDimensions" xml:space="preserve">
     <value>{0} × {1} px</value>
+  </data>
+  <data name="GalleryFilter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Фільтр</value>
+  </data>
+  <data name="GalleryFilterAll.Text" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="GalleryFilterWithText.Text" xml:space="preserve">
+    <value>З текстом</value>
+  </data>
+  <data name="GalleryFilterWithoutText.Text" xml:space="preserve">
+    <value>Без тексту</value>
+  </data>
+  <data name="GalleryFilterWithErrors.Text" xml:space="preserve">
+    <value>З помилками</value>
+  </data>
+  <data name="GallerySort.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Сортування</value>
+  </data>
+  <data name="GallerySortModified.Text" xml:space="preserve">
+    <value>Дата зміни</value>
+  </data>
+  <data name="GallerySortCreated.Text" xml:space="preserve">
+    <value>Дата створення</value>
+  </data>
+  <data name="GallerySortName.Text" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="GallerySortSize.Text" xml:space="preserve">
+    <value>Розмір</value>
+  </data>
+  <data name="GallerySortAspect.Text" xml:space="preserve">
+    <value>Співвідношення сторін</value>
+  </data>
+  <data name="GallerySortDescending.Text" xml:space="preserve">
+    <value>За спаданням</value>
+  </data>
+  <data name="GallerySortAscending.Text" xml:space="preserve">
+    <value>За зростанням</value>
+  </data>
+  <data name="GalleryChip.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Позиція у списку</value>
+  </data>
+  <data name="BucketSizeSmall" xml:space="preserve">
+    <value>До 100 КБ</value>
+  </data>
+  <data name="BucketSizeMedium" xml:space="preserve">
+    <value>100 КБ – 1 МБ</value>
+  </data>
+  <data name="BucketSizeLarge" xml:space="preserve">
+    <value>1 – 10 МБ</value>
+  </data>
+  <data name="BucketSizeHuge" xml:space="preserve">
+    <value>Понад 10 МБ</value>
+  </data>
+  <data name="BucketLandscape" xml:space="preserve">
+    <value>Альбомні</value>
+  </data>
+  <data name="BucketPortrait" xml:space="preserve">
+    <value>Портретні</value>
+  </data>
+  <data name="BucketSquare" xml:space="preserve">
+    <value>Квадратні</value>
+  </data>
+  <data name="BucketUnknownShape" xml:space="preserve">
+    <value>Розмір ще не прочитано</value>
+  </data>
+  <data name="GallerySearch.PlaceholderText" xml:space="preserve">
+    <value>Пошук у скріншотах</value>
+  </data>
+  <data name="GallerySearch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Пошук у скріншотах</value>
+  </data>
+  <data name="GalleryScrollBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Смуга прокручування скріншотів</value>
+  </data>
+  <data name="GalleryAlbum.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Альбом</value>
+  </data>
+  <data name="GalleryAlbumAll" xml:space="preserve">
+    <value>Усі альбоми</value>
+  </data>
+  <data name="GalleryTileSize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Розмір плиток</value>
+  </data>
+  <data name="GalleryNoMatchTitle.Text" xml:space="preserve">
+    <value>Немає скріншотів за цим фільтром</value>
+  </data>
+  <data name="GalleryNoMatchHint.Text" xml:space="preserve">
+    <value>Змініть фільтр або альбом чи скиньте їх.</value>
+  </data>
+  <data name="GalleryNoMatchReset.Content" xml:space="preserve">
+    <value>Скинути фільтри</value>
+  </data>
+  <data name="GalleryNoMatchReset.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Скинути фільтри</value>
+  </data>
+  <data name="GalleryModelBar.Message" xml:space="preserve">
+    <value>Щоб шукати за текстом, завантажте модель розпізнавання тексту.</value>
+  </data>
+  <data name="GalleryModelBarButton.Content" xml:space="preserve">
+    <value>Відкрити налаштування</value>
+  </data>
+  <data name="GalleryModelBarButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Відкрити налаштування</value>
+  </data>
+  <data name="GalleryInfoToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Панель інформації</value>
+  </data>
+  <data name="InfoTitle.Text" xml:space="preserve">
+    <value>Інформація</value>
+  </data>
+  <data name="InfoClose.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Закрити панель інформації</value>
+  </data>
+  <data name="InfoCopy.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Копіювати текст</value>
+  </data>
+  <data name="InfoPreview.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Попередній перегляд вибраного скріншота</value>
+  </data>
+  <data name="InfoEmpty.Text" xml:space="preserve">
+    <value>Виберіть скріншот, щоб побачити подробиці.</value>
+  </data>
+  <data name="InfoGeneralHeader.Text" xml:space="preserve">
+    <value>Загальне</value>
+  </data>
+  <data name="InfoName.Text" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="InfoAlbum.Text" xml:space="preserve">
+    <value>Альбом</value>
+  </data>
+  <data name="InfoSize.Text" xml:space="preserve">
+    <value>Розмір</value>
+  </data>
+  <data name="InfoResolution.Text" xml:space="preserve">
+    <value>Роздільність</value>
+  </data>
+  <data name="InfoCreated.Text" xml:space="preserve">
+    <value>Створено</value>
+  </data>
+  <data name="InfoModified.Text" xml:space="preserve">
+    <value>Змінено</value>
+  </data>
+  <data name="InfoText.Text" xml:space="preserve">
+    <value>Текст</value>
+  </data>
+  <data name="InfoTextRead" xml:space="preserve">
+    <value>Розпізнано · рядків: {0}</value>
+  </data>
+  <data name="InfoTextNotReadYet" xml:space="preserve">
+    <value>Ще не прочитано</value>
+  </data>
+  <data name="InfoTextModelMissing" xml:space="preserve">
+    <value>Модель не встановлено</value>
+  </data>
+  <data name="InfoTextNoText" xml:space="preserve">
+    <value>Тексту не знайдено</value>
+  </data>
+  <data name="InfoTextFailed" xml:space="preserve">
+    <value>Не вдалося розпізнати</value>
   </data>
 </root>

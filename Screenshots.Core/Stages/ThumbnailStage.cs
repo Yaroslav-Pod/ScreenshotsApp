@@ -11,9 +11,6 @@ namespace Screenshots.Core.Stages;
 /// </summary>
 internal sealed class ThumbnailStage : IPipelineStage
 {
-    /// <summary>Length in pixels of the longer side of a thumbnail. Smaller images are not enlarged.</summary>
-    public const int MaxSide = 640;
-
     private const int JpegQuality = 88;
 
     private readonly ImageRepository _images;
@@ -27,7 +24,7 @@ internal sealed class ThumbnailStage : IPipelineStage
 
     public string Name => "thumbnail";
 
-    public int Version => 2;
+    public int Version => 3;
 
     public bool IsAvailable => true;
 
@@ -45,10 +42,9 @@ internal sealed class ThumbnailStage : IPipelineStage
             ?? throw new InvalidDataException("The file is not an image that can be read.");
 
         var full = codec.Info;
-        var scale = Math.Min(1f, MaxSide / (float)Math.Max(full.Width, full.Height));
-        var target = new SKImageInfo(
-            Math.Max(1, (int)Math.Round(full.Width * scale)),
-            Math.Max(1, (int)Math.Round(full.Height * scale)));
+        var (targetWidth, targetHeight) = ThumbnailSize.For(full.Width, full.Height);
+        var scale = targetWidth / (float)full.Width;
+        var target = new SKImageInfo(targetWidth, targetHeight);
 
         // Some formats (JPEG) can decode straight to a fraction of their size, which saves most of
         // the memory and time for a large screenshot. Others (PNG) return the full size here.

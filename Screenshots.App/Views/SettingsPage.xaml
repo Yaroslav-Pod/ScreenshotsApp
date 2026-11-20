@@ -4,7 +4,85 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Grid Padding="24">
-        <TextBlock x:Uid="SettingsTitle" VerticalAlignment="Top" Style="{StaticResource TitleTextBlockStyle}" />
+    <Grid Padding="24" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Uid="SettingsTitle" Style="{StaticResource TitleTextBlockStyle}" />
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Spacing="8">
+                <!-- Text recognition model: a full card while it is missing (also during the download), one line with Import once it is installed. -->
+                <Border
+                    Padding="16"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource OverlayCornerRadius}"
+                    Visibility="{x:Bind Model.IsCardVisible, Mode=OneWay}">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Uid="ModelCardTitle" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBlock
+                                    x:Uid="ModelMissingText"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="8">
+                                <Button
+                                    x:Uid="ModelDownloadButton"
+                                    Command="{x:Bind Model.DownloadCommand}"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Visibility="{x:Bind Model.IsDownloadButtonVisible, Mode=OneWay}" />
+                                <Button
+                                    x:Uid="ModelCancelButton"
+                                    Command="{x:Bind Model.CancelCommand}"
+                                    Visibility="{x:Bind Model.IsDownloading, Mode=OneWay}" />
+                                <Button x:Uid="ModelImportButton" Command="{x:Bind Model.ImportCommand}" />
+                            </StackPanel>
+                        </Grid>
+                        <ProgressBar
+                            x:Uid="ModelProgressBar"
+                            Maximum="1"
+                            Value="{x:Bind Model.Progress, Mode=OneWay}"
+                            Visibility="{x:Bind Model.IsDownloading, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+
+                <Grid ColumnSpacing="16" Visibility="{x:Bind Model.IsCompactVisible, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        x:Uid="ModelInstalledText"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}" />
+                    <Button
+                        x:Uid="ModelImportButton"
+                        Grid.Column="1"
+                        Command="{x:Bind Model.ImportCommand}" />
+                </Grid>
+
+                <InfoBar
+                    IsOpen="{x:Bind Model.IsMessageOpen, Mode=TwoWay}"
+                    Message="{x:Bind Model.Message, Mode=OneWay}"
+                    Severity="{x:Bind Model.MessageSeverity, Mode=OneWay}"
+                    Title="{x:Bind Model.MessageTitle, Mode=OneWay}" />
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Page>

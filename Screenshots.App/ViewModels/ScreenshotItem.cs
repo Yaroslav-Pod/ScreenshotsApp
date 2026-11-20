@@ -24,9 +24,14 @@ public sealed record FileSizeFormats(string Bytes, string Kilobytes, string Mega
 /// </summary>
 public sealed partial class ScreenshotItem : ObservableObject
 {
-    private ScreenshotItem(long id, string fileName, string folderPath, string sizeText, string modifiedText, string? thumbnailPath)
+    /// <summary>Used by the layout for a screenshot whose picture size is not read yet.</summary>
+    public const double UnknownAspectRatio = 4.0 / 3.0;
+
+
+    private ScreenshotItem(LibraryScreenshot source, string fileName, string folderPath, string sizeText, string modifiedText, string? thumbnailPath)
     {
-        Id = id;
+        Source = source;
+        Id = source.Id;
         FileName = fileName;
         FolderPath = folderPath;
         SizeText = sizeText;
@@ -36,7 +41,27 @@ public sealed partial class ScreenshotItem : ObservableObject
 
     public long Id { get; }
 
+    /// <summary>The Core record this tile shows; its picture size is replaced when the metadata stage finishes.</summary>
+    public LibraryScreenshot Source { get; private set; }
+
+    /// <summary>Width divided by height of the picture, or <see cref="UnknownAspectRatio"/> until the size is read.</summary>
+    public double AspectRatio => Source is { Width: > 0, Height: > 0 }
+        ? (double)Source.Width.Value / Source.Height.Value
+        : UnknownAspectRatio;
+
+    /// <summary>The screenshot file, which a small screenshot's tile draws from directly.</summary>
+    public string OriginalPath => Source.Path;
+
+    /// <summary>Pixel width of the picture, or 0 while unknown.</summary>
+    public int PixelWidth => Source.Width ?? 0;
+
+    /// <summary>Pixel height of the picture, or 0 while unknown.</summary>
+    public int PixelHeight => Source.Height ?? 0;
+
     public string FileName { get; }
+
+    /// <summary>The file format as the tile's badge: "PNG", "JPG" (also for .jpeg), "WEBP", "BMP".</summary>
+    public string FormatBadge { get; private init; } = string.Empty;
 
     public string FolderPath { get; }
 
@@ -47,29 +72,48 @@ public sealed partial class ScreenshotItem : ObservableObject
     /// <summary>Full file name, size and date on separate lines, shown as the tile's tooltip.</summary>
     public string Details => $"{FileName}\n{SizeText}\n{ModifiedText}";
 
-    /// <summary>Full path of the thumbnail file, or null until it exists.</summary>
-    [ObservableProperty]
-    public partial string? ThumbnailPath { get; private set; }
+    /// <summary>
+    /// Full path of the thumbnail file, or null until it exists. Not observable by itself: it only changes together
+    /// with <see cref="ThumbnailRevision"/>, which is what tells the tile to load its picture again.
+    /// </summary>
+    public string? ThumbnailPath { get; private set; }
 
     /// <summary>
-    /// Raised by one each time a thumbnail is stored. A rescanned file keeps its thumbnail path,
-    /// so the number is what tells the row to load the new picture.
+    /// Raised by one each time the picture may have changed (a thumbnail was stored, the size became known, the tile
+    /// size passed a decode step). A rescanned file keeps its thumbnail path, so the number is what tells the tile.
     /// </summary>
     [ObservableProperty]
     public partial int ThumbnailRevision { get; private set; }
 
     public static ScreenshotItem From(LibraryScreenshot screenshot, FileSizeFormats formats) => new(
-        screenshot.Id,
+        screenshot,
         Path.GetFileName(screenshot.Path),
         Path.GetDirectoryName(screenshot.Path) ?? string.Empty,
         formats.Format(screenshot.Size),
         screenshot.ModifiedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
-        screenshot.ThumbnailPath);
-
-    /// <summary>Shows the thumbnail the stage just stored. Call on the UI thread.</summary>
-    public void SetThumbnail(string? path)
+        screenshot.ThumbnailPath)
     {
-        ThumbnailPath = path;
+        FormatBadge = BadgeFor(Path.GetExtension(screenshot.Path)),
+    };
+
+    private static string BadgeFor(string extension) =>
+        extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase)
+            ? "JPG"
+            : extension.TrimStart('.').ToUpperInvariant();
+
+    /// <summary>Makes the tile load its picture again, for example after the tile size passed a decode step. Call on the UI thread.</summary>
+    public void RefreshPicture() => ThumbnailRevision++;
+
+    /// <summary>
+    /// Takes the thumbnail path and the picture size the background stages stored, and makes the tile load its picture
+    /// once. Returns true when the tile's aspect ratio changed, so its row has to be laid out again. Call on the UI thread.
+    /// </summary>
+    public bool Update(string? thumbnailPath, int? width, int? height)
+    {
+        var before = AspectRatio;
+        Source = Source with { Width = width, Height = height };
+        ThumbnailPath = thumbnailPath;
         ThumbnailRevision++;
+        return AspectRatio != before;
     }
 }
