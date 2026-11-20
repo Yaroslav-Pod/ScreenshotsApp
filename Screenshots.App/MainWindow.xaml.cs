@@ -80,7 +80,23 @@ namespace Screenshots.App
             : page == typeof(SettingsPage) ? "settings"
             : "gallery";
 
-        private void Rail_Click(object sender, RoutedEventArgs e) => NavigateTo((string)((Button)sender).Tag);
+        /// <summary>
+        /// Raised when the Albums button of the rail is clicked while the Albums page is already shown. The page decides
+        /// what it means (it opens or closes its list column).
+        /// </summary>
+        public event EventHandler? AlbumsRailReselected;
+
+        private void Rail_Click(object sender, RoutedEventArgs e)
+        {
+            var tag = (string)((Button)sender).Tag;
+            if (tag == "albums" && ContentFrame.CurrentSourcePageType == typeof(AlbumsPage))
+            {
+                AlbumsRailReselected?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
+            NavigateTo(tag);
+        }
 
         /// <summary>Shows the page of a rail entry ("gallery", "albums" or "settings"), as a click on the rail does.</summary>
         public void NavigateTo(string tag)

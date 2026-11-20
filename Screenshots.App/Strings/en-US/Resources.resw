@@ -72,7 +72,7 @@
   <data name="DetailBackLabel.Text" xml:space="preserve">
     <value>Back</value>
   </data>
-  <data name="GalleryTitle.Text" xml:space="preserve">
+  <data name="GalleryTitleText" xml:space="preserve">
     <value>All screenshots</value>
   </data>
   <data name="GalleryGrid.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
@@ -84,29 +84,77 @@
   <data name="NoScreenshotsText.Text" xml:space="preserve">
     <value>No screenshots were found in your albums yet.</value>
   </data>
-  <data name="AddFolderButton.Content" xml:space="preserve">
-    <value>Add folder</value>
+  <data name="AlbumsAddBottomButton.Content" xml:space="preserve">
+    <value>+ Add album</value>
   </data>
-  <data name="AddFolderButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Add folder</value>
+  <data name="AlbumsAddBottomButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Add album</value>
   </data>
-  <data name="ScanButton.Content" xml:space="preserve">
-    <value>Scan now</value>
+  <data name="AlbumsSearch.PlaceholderText" xml:space="preserve">
+    <value>Search albums</value>
   </data>
-  <data name="ScanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Scan now</value>
+  <data name="AlbumsSearch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Search albums</value>
+  </data>
+  <data name="AlbumsTree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Albums</value>
+  </data>
+  <data name="AlbumsNoMatch.Text" xml:space="preserve">
+    <value>No albums found</value>
+  </data>
+  <data name="AlbumsSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Resize the album list</value>
+  </data>
+  <data name="AlbumMenuButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Album actions</value>
+  </data>
+  <data name="AlbumMenuRescan.Text" xml:space="preserve">
+    <value>Rescan</value>
+  </data>
+  <data name="AlbumMenuShowInExplorer.Text" xml:space="preserve">
+    <value>Show in Explorer</value>
+  </data>
+  <data name="AlbumMenuRemove.Text" xml:space="preserve">
+    <value>Remove from library</value>
+  </data>
+  <data name="AlbumRemoveTitle" xml:space="preserve">
+    <value>Remove the album “{0}”?</value>
+  </data>
+  <data name="AlbumRemoveText" xml:space="preserve">
+    <value>The screenshots of this album will disappear from the app together with their recognized text. Files on disk are not deleted.</value>
+  </data>
+  <data name="AlbumRemovePrimary" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="AlbumRemoveClose" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="AlbumRemovedTitle" xml:space="preserve">
+    <value>Album removed</value>
+  </data>
+  <data name="AlbumRemovedMessage" xml:space="preserve">
+    <value>“{0}” was removed from the library. Files on disk were not deleted.</value>
+  </data>
+  <data name="AlbumFolderMissingTitle" xml:space="preserve">
+    <value>Folder not found</value>
+  </data>
+  <data name="AlbumFolderMissingMessage" xml:space="preserve">
+    <value>The folder {0} is not available right now. Its screenshots stay in the library.</value>
+  </data>
+  <data name="AlbumOverlapTitle" xml:space="preserve">
+    <value>This folder cannot be added</value>
+  </data>
+  <data name="AlbumOverlapInside" xml:space="preserve">
+    <value>It is inside the album {0}, which is already in the library.</value>
+  </data>
+  <data name="AlbumOverlapContains" xml:space="preserve">
+    <value>It contains the album {0}. Remove that album first, then add this folder.</value>
   </data>
   <data name="ScanProgress.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Working on the library</value>
   </data>
   <data name="IndexingErrorText" xml:space="preserve">
     <value>Background processing stopped: {0}</value>
-  </data>
-  <data name="FoldersHeader.Text" xml:space="preserve">
-    <value>Watched folders</value>
-  </data>
-  <data name="FoldersList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Watched folders</value>
   </data>
   <data name="EmptyTitle.Text" xml:space="preserve">
     <value>Nothing here yet</value>

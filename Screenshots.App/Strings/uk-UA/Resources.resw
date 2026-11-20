@@ -72,7 +72,7 @@
   <data name="DetailBackLabel.Text" xml:space="preserve">
     <value>Назад</value>
   </data>
-  <data name="GalleryTitle.Text" xml:space="preserve">
+  <data name="GalleryTitleText" xml:space="preserve">
     <value>Усі скріншоти</value>
   </data>
   <data name="GalleryGrid.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
@@ -84,29 +84,77 @@
   <data name="NoScreenshotsText.Text" xml:space="preserve">
     <value>У ваших альбомах ще не знайдено скріншотів.</value>
   </data>
-  <data name="AddFolderButton.Content" xml:space="preserve">
-    <value>Додати папку</value>
+  <data name="AlbumsAddBottomButton.Content" xml:space="preserve">
+    <value>+ Додати альбом</value>
   </data>
-  <data name="AddFolderButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Додати папку</value>
+  <data name="AlbumsAddBottomButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Додати альбом</value>
   </data>
-  <data name="ScanButton.Content" xml:space="preserve">
-    <value>Сканувати</value>
+  <data name="AlbumsSearch.PlaceholderText" xml:space="preserve">
+    <value>Пошук альбомів</value>
   </data>
-  <data name="ScanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Сканувати зараз</value>
+  <data name="AlbumsSearch.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Пошук альбомів</value>
+  </data>
+  <data name="AlbumsTree.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Альбоми</value>
+  </data>
+  <data name="AlbumsNoMatch.Text" xml:space="preserve">
+    <value>Альбомів не знайдено</value>
+  </data>
+  <data name="AlbumsSplitter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Змінити ширину списку альбомів</value>
+  </data>
+  <data name="AlbumMenuButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Дії з альбомом</value>
+  </data>
+  <data name="AlbumMenuRescan.Text" xml:space="preserve">
+    <value>Пересканувати</value>
+  </data>
+  <data name="AlbumMenuShowInExplorer.Text" xml:space="preserve">
+    <value>Показати в провіднику</value>
+  </data>
+  <data name="AlbumMenuRemove.Text" xml:space="preserve">
+    <value>Прибрати з бібліотеки</value>
+  </data>
+  <data name="AlbumRemoveTitle" xml:space="preserve">
+    <value>Прибрати альбом «{0}»?</value>
+  </data>
+  <data name="AlbumRemoveText" xml:space="preserve">
+    <value>Скріншоти цього альбому зникнуть із програми разом із розпізнаним текстом. Файли на диску не видаляються.</value>
+  </data>
+  <data name="AlbumRemovePrimary" xml:space="preserve">
+    <value>Прибрати</value>
+  </data>
+  <data name="AlbumRemoveClose" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="AlbumRemovedTitle" xml:space="preserve">
+    <value>Альбом прибрано</value>
+  </data>
+  <data name="AlbumRemovedMessage" xml:space="preserve">
+    <value>«{0}» прибрано з бібліотеки. Файли на диску не видалено.</value>
+  </data>
+  <data name="AlbumFolderMissingTitle" xml:space="preserve">
+    <value>Папку не знайдено</value>
+  </data>
+  <data name="AlbumFolderMissingMessage" xml:space="preserve">
+    <value>Папка {0} зараз недоступна. Її скріншоти залишаються в бібліотеці.</value>
+  </data>
+  <data name="AlbumOverlapTitle" xml:space="preserve">
+    <value>Цю папку не можна додати</value>
+  </data>
+  <data name="AlbumOverlapInside" xml:space="preserve">
+    <value>Вона лежить усередині альбому {0}, який уже є в бібліотеці.</value>
+  </data>
+  <data name="AlbumOverlapContains" xml:space="preserve">
+    <value>Вона містить альбом {0}. Спершу приберіть той альбом, потім додайте цю папку.</value>
   </data>
   <data name="ScanProgress.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Триває робота з бібліотекою</value>
   </data>
   <data name="IndexingErrorText" xml:space="preserve">
     <value>Фонову обробку зупинено: {0}</value>
-  </data>
-  <data name="FoldersHeader.Text" xml:space="preserve">
-    <value>Відстежувані папки</value>
-  </data>
-  <data name="FoldersList.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Відстежувані папки</value>
   </data>
   <data name="EmptyTitle.Text" xml:space="preserve">
     <value>Тут поки порожньо</value>

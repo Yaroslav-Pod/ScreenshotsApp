@@ -14,6 +14,9 @@ internal sealed record FolderRow(long Id, string Path);
 /// </summary>
 internal sealed record ImageRow(long Id, string Path, long Size, long Mtime, long? Ctime, long? Width, long? Height, string? ThumbPath);
 
+/// <summary>The folder a screenshot belongs to and its full path.</summary>
+internal sealed record ImagePathRow(long FolderId, string Path);
+
 /// <summary>All SQL for the <c>folders</c> and <c>images</c> tables.</summary>
 internal sealed class ImageRepository
 {
@@ -39,6 +42,29 @@ internal sealed class ImageRepository
         using var connection = _db.OpenRead();
         var rows = await connection.QueryAsync<FolderRow>(new CommandDefinition(
             "SELECT id, path FROM folders ORDER BY id",
+            cancellationToken: cancellationToken));
+        return rows.AsList();
+    }
+
+    /// <summary>
+    /// Removes the folder. The database cascades the rest: its images, and from them the queue rows, text lines and
+    /// search text (a trigger removes the search index row). Nothing on disk is touched.
+    /// </summary>
+    public Task DeleteFolderAsync(long folderId, CancellationToken cancellationToken = default) =>
+        _db.WriteAsync(
+            (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+                "DELETE FROM folders WHERE id = @folderId",
+                new { folderId },
+                transaction,
+                cancellationToken: cancellationToken)),
+            cancellationToken);
+
+    /// <summary>The folder and path of every screenshot; the albums' counts and subfolder trees are derived from it.</summary>
+    public async Task<IReadOnlyList<ImagePathRow>> GetImagePathsAsync(CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.OpenRead();
+        var rows = await connection.QueryAsync<ImagePathRow>(new CommandDefinition(
+            "SELECT folder_id AS FolderId, path AS Path FROM images",
             cancellationToken: cancellationToken));
         return rows.AsList();
     }
@@ -87,10 +113,16 @@ internal sealed class ImageRepository
             _ => $"i.mtime {direction}, i.id {direction}",
         };
 
+        // A subfolder is "the path starts with this text". substr compares literally (LIKE would treat % and _ in a
+        // folder name as wildcards) and counts characters as Unicode code points, so the length is counted the same way.
+        var subfolderPrefix = query.SubfolderPath is null ? null : FolderPaths.PrefixOf(query.SubfolderPath);
+        var subfolderLength = subfolderPrefix?.EnumerateRunes().Count() ?? 0;
+
         var sql =
             "SELECT i.id AS Id, i.path AS Path, i.size AS Size, i.mtime AS Mtime, i.ctime AS Ctime, i.width AS Width, i.height AS Height, i.thumb_path AS ThumbPath " +
             "FROM images i " +
-            "WHERE (@folderId IS NULL OR i.folder_id = @folderId) AND " + textCondition + " " +
+            "WHERE (@folderId IS NULL OR i.folder_id = @folderId) " +
+            "AND (@subfolderPrefix IS NULL OR substr(i.path, 1, @subfolderLength) = @subfolderPrefix) AND " + textCondition + " " +
             "ORDER BY " + orderBy;
 
         using var connection = _db.OpenRead();
@@ -99,6 +131,8 @@ internal sealed class ImageRepository
             new
             {
                 folderId = query.FolderId,
+                subfolderPrefix,
+                subfolderLength,
                 ocrStage = OcrStage.StageName,
                 done = (int)StageState.Done,
                 failed = (int)StageState.Failed,

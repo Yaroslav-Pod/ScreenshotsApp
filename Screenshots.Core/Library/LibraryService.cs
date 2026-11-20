@@ -15,14 +15,40 @@ public sealed class LibraryService
         _images = images;
     }
 
-    /// <summary>Starts watching a folder. Adding a folder that is already watched does nothing.</summary>
+    /// <summary>
+    /// Starts watching a folder. Adding a folder that is already watched (letter case and a trailing separator
+    /// do not matter) does nothing.
+    /// </summary>
     /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
+    /// <exception cref="FolderOverlapException">The folder lies inside a watched album or contains one.</exception>
     public async Task AddFolderAsync(string path, CancellationToken cancellationToken = default)
     {
         var fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         if (!Directory.Exists(fullPath))
         {
             throw new DirectoryNotFoundException(fullPath);
+        }
+
+        // Windows compares paths ignoring case, so the albums do too. The check and the insert are two steps;
+        // the UI runs one add at a time.
+        var requestedPrefix = FolderPaths.PrefixOf(fullPath);
+        foreach (var existing in await _images.GetFoldersAsync(cancellationToken))
+        {
+            var existingPrefix = FolderPaths.PrefixOf(existing.Path);
+            if (string.Equals(requestedPrefix, existingPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            if (requestedPrefix.StartsWith(existingPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new FolderOverlapException(fullPath, existing.Path, FolderOverlap.Inside);
+            }
+
+            if (existingPrefix.StartsWith(requestedPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new FolderOverlapException(fullPath, existing.Path, FolderOverlap.Contains);
+            }
         }
 
         await _images.AddFolderAsync(fullPath, cancellationToken);
@@ -64,6 +90,33 @@ public sealed class LibraryService
         row.ThumbPath);
 
     /// <summary>
+    /// Stops watching the folder and forgets everything stored about it: its screenshots, their work queue rows,
+    /// recognized text and search text. Files on disk are never touched, and thumbnail files stay (a cache).
+    /// An unknown id does nothing. The caller must stop the background work first, because a screenshot that
+    /// disappears while a stage runs on it makes that stage's write fail.
+    /// </summary>
+    public Task RemoveFolderAsync(long folderId, CancellationToken cancellationToken = default) =>
+        _images.DeleteFolderAsync(folderId, cancellationToken);
+
+    /// <summary>
+    /// The watched folders in the order they were added, each with its screenshot count and the tree of folders
+    /// below it. Does not touch the disk: the counts are those of the last scan.
+    /// </summary>
+    public async Task<IReadOnlyList<LibraryAlbum>> GetAlbumsAsync(CancellationToken cancellationToken = default)
+    {
+        var folders = await _images.GetFoldersAsync(cancellationToken);
+        var pathsByFolder = (await _images.GetImagePathsAsync(cancellationToken)).ToLookup(row => row.FolderId, row => row.Path);
+
+        return folders
+            .Select(folder =>
+            {
+                var paths = pathsByFolder[folder.Id].ToList();
+                return new LibraryAlbum(new LibraryFolder(folder.Id, folder.Path), paths.Count, AlbumTreeBuilder.Build(folder.Path, paths));
+            })
+            .ToList();
+    }
+
+    /// <summary>
     /// Walks every watched folder and reconciles it with the database by path, size and mtime.
     /// A folder that cannot be found right now (unplugged drive) is skipped, not emptied,
     /// so its screenshots are still known when it comes back.
@@ -74,23 +127,39 @@ public sealed class LibraryService
 
         foreach (var folder in await _images.GetFoldersAsync(cancellationToken))
         {
-            if (!Directory.Exists(folder.Path))
-            {
-                continue;
-            }
-
-            // Walking the disk blocks, so it runs off the caller's thread.
-            var onDisk = await Task.Run(() => ScreenshotFileFinder.Find(folder.Path).ToList(), cancellationToken);
-            var known = await _images.GetKnownImagesAsync(folder.Id, cancellationToken);
-
-            var plan = ScanPlanner.Plan(onDisk, known);
-            await _images.ApplyScanAsync(folder.Id, plan, cancellationToken);
-
-            added += plan.Added.Count;
-            changed += plan.Changed.Count;
-            removed += plan.RemovedIds.Count;
+            var report = await ScanOneAsync(folder, cancellationToken);
+            added += report.Added;
+            changed += report.Changed;
+            removed += report.Removed;
         }
 
         return new ScanReport(added, changed, removed);
+    }
+
+    /// <summary>
+    /// Scans one watched folder the way <see cref="ScanAsync"/> does. An unknown id (for example an album removed
+    /// a moment ago) and a folder that cannot be found right now both report nothing.
+    /// </summary>
+    public async Task<ScanReport> ScanFolderAsync(long folderId, CancellationToken cancellationToken = default)
+    {
+        var folder = (await _images.GetFoldersAsync(cancellationToken)).FirstOrDefault(f => f.Id == folderId);
+        return folder is null ? new ScanReport(0, 0, 0) : await ScanOneAsync(folder, cancellationToken);
+    }
+
+    private async Task<ScanReport> ScanOneAsync(FolderRow folder, CancellationToken cancellationToken)
+    {
+        if (!Directory.Exists(folder.Path))
+        {
+            return new ScanReport(0, 0, 0);
+        }
+
+        // Walking the disk blocks, so it runs off the caller's thread.
+        var onDisk = await Task.Run(() => ScreenshotFileFinder.Find(folder.Path).ToList(), cancellationToken);
+        var known = await _images.GetKnownImagesAsync(folder.Id, cancellationToken);
+
+        var plan = ScanPlanner.Plan(onDisk, known);
+        await _images.ApplyScanAsync(folder.Id, plan, cancellationToken);
+
+        return new ScanReport(plan.Added.Count, plan.Changed.Count, plan.RemovedIds.Count);
     }
 }

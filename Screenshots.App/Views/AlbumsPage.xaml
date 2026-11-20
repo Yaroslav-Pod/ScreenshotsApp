@@ -2,66 +2,284 @@
 <Page
     x:Class="Screenshots.App.Views.AlbumsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Screenshots.App.Controls"
+    xmlns:vm="using:Screenshots.App.ViewModels">
 
-    <!-- Rows: header, status (progress, message), watched folders (takes the rest). -->
-    <Grid Padding="24" RowSpacing="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <Page.Resources>
+        <ResourceDictionary>
+            <!-- The splitter's line. At rest and on hover (accent, like the edge of a sidebar while it is resized) the
+                 brushes are theme resources. Light and Dark use the Default set; High Contrast uses the system colours,
+                 which the user's contrast theme chooses, so the line is visible in every theme. -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <StaticResource x:Key="SplitterLineBrush" ResourceKey="TextFillColorTertiaryBrush" />
+                    <StaticResource x:Key="SplitterLineActiveBrush" ResourceKey="AccentFillColorDefaultBrush" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <StaticResource x:Key="SplitterLineBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+                    <StaticResource x:Key="SplitterLineActiveBrush" ResourceKey="SystemColorHighlightColorBrush" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
 
-        <Grid ColumnSpacing="16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+            <!-- The bar is transparent, so all 10 DIP take the pointer; the line (2 DIP, 3 on hover and while dragging) is
+                 centred in it. The control switches the states (ColumnSplitter); the keyboard focus rectangle is the
+                 system's (UseSystemFocusVisuals), not part of the template. -->
+            <Style x:Key="ColumnSplitterStyle" TargetType="controls:ColumnSplitter">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="controls:ColumnSplitter">
+                            <Grid Background="Transparent">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Line.Fill" Value="{ThemeResource SplitterLineActiveBrush}" />
+                                                <Setter Target="Line.Width" Value="3" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Line.Fill" Value="{ThemeResource SplitterLineActiveBrush}" />
+                                                <Setter Target="Line.Width" Value="3" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Rectangle
+                                    x:Name="Line"
+                                    Width="2"
+                                    HorizontalAlignment="Center"
+                                    Fill="{ThemeResource SplitterLineBrush}" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
-            <TextBlock
-                x:Uid="AlbumsTitle"
-                VerticalAlignment="Center"
-                Style="{StaticResource TitleTextBlockStyle}" />
+            <!-- One album or one folder inside an album: icon, name, count. The path is not in the row (it made the row
+                 wrap); the selected album's side shows it. The menu items carry the node in Tag, because the flyout is not
+                 in the tree item's DataContext chain; the page's click handlers read it from there. Only albums have the
+                 menu. -->
+            <DataTemplate x:Key="AlbumNodeTemplate" x:DataType="vm:AlbumNode">
+                <TreeViewItem
+                    AutomationProperties.Name="{x:Bind Name}"
+                    IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}"
+                    ItemsSource="{x:Bind Children}">
+                    <Grid MinHeight="40" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon VerticalAlignment="Center" Glyph="&#xE8B7;" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{x:Bind Name}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind CountText}" />
+                        <Button
+                            x:Uid="AlbumMenuButton"
+                            Grid.Column="3"
+                            Padding="4"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            Visibility="{x:Bind IsAlbum}">
+                            <FontIcon FontSize="16" Glyph="&#xE712;" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuFlyoutItem
+                                        x:Uid="AlbumMenuRescan"
+                                        Click="Rescan_Click"
+                                        Tag="{x:Bind}">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="&#xE72C;" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem
+                                        x:Uid="AlbumMenuShowInExplorer"
+                                        Click="ShowInExplorer_Click"
+                                        Tag="{x:Bind}">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="&#xE838;" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutSeparator />
+                                    <MenuFlyoutItem
+                                        x:Uid="AlbumMenuRemove"
+                                        Click="Remove_Click"
+                                        Tag="{x:Bind}">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="&#xE74D;" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </TreeViewItem>
+            </DataTemplate>
+        </ResourceDictionary>
+    </Page.Resources>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+    <!-- Three columns: the album list, the splitter bar, and the selected album's side. The list's width is set in
+         code-behind (ApplyColumn): 0 while it is closed, otherwise the user's width (at least 200, at most 480 and
+         40% of the page), and anything in between while it slides or is dragged. -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="ListColumn" Width="260" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- The host is clipped to its own size (code-behind), so the list does not spill over the splitter while the
+             column is narrower than the list's padding. The list is collapsed while the column is closed, so its
+             controls leave the tab order. Rows: title, name filter, progress, albums (take the rest), add button. -->
+        <Grid x:Name="ListHost" SizeChanged="ListHost_SizeChanged">
+            <Grid
+                x:Name="AlbumsColumn"
+                Padding="16"
+                RowSpacing="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock
+                    x:Uid="AlbumsTitle"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource SubtitleTextBlockStyle}" />
+
+                <AutoSuggestBox
+                    x:Uid="AlbumsSearch"
+                    Grid.Row="1"
+                    IsEnabled="{x:Bind ViewModel.HasAlbums, Mode=OneWay}"
+                    QueryIcon="Find"
+                    Text="{x:Bind ViewModel.FilterText, Mode=TwoWay}" />
+
+                <ProgressBar
+                    x:Uid="ScanProgress"
+                    Grid.Row="2"
+                    IsIndeterminate="True"
+                    Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+
+                <!-- The list is given to the tree in code-behind (SyncTree): the selection has to be put back after it. -->
+                <TreeView
+                    x:Name="AlbumTree"
+                    x:Uid="AlbumsTree"
+                    Grid.Row="3"
+                    ItemTemplate="{StaticResource AlbumNodeTemplate}"
+                    SelectionChanged="AlbumTree_SelectionChanged"
+                    SelectionMode="Single" />
+
+                <TextBlock
+                    x:Uid="AlbumsNoMatch"
+                    Grid.Row="3"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource BodyTextBlockStyle}"
+                    Visibility="{x:Bind ViewModel.IsNoMatch, Mode=OneWay}" />
+
                 <Button
-                    x:Uid="AddFolderButton"
-                    Command="{x:Bind ViewModel.AddFolderCommand}"
-                    Style="{StaticResource AccentButtonStyle}" />
-                <Button
-                    x:Uid="ScanButton"
-                    Command="{x:Bind ViewModel.ScanCommand}" />
-            </StackPanel>
+                    x:Uid="AlbumsAddBottomButton"
+                    Grid.Row="4"
+                    HorizontalAlignment="Stretch"
+                    Command="{x:Bind ViewModel.AddFolderCommand}" />
+            </Grid>
         </Grid>
 
-        <StackPanel Grid.Row="1" Spacing="8">
-            <ProgressBar
-                x:Uid="ScanProgress"
-                IsIndeterminate="True"
-                Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+        <!-- The bar between the columns: the user drags it (all the way to the left edge to close the list, out from the
+             edge to open it), double clicks it, or uses the keys. It stays at the left of the right side while the list
+             is closed. It is 10 DIP wide, and all of it takes the pointer; the visible line (ColumnSplitterStyle) is
+             centred in it. -->
+        <controls:ColumnSplitter
+            x:Name="Splitter"
+            x:Uid="AlbumsSplitter"
+            Grid.Column="1"
+            Width="10"
+            Style="{StaticResource ColumnSplitterStyle}" />
+
+        <!-- The selected album's side: the page InfoBar on top, then a placeholder that names the selection. The grid
+             takes whatever width the list leaves. -->
+        <Grid Grid.Column="2" Padding="24" RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
             <InfoBar
                 IsOpen="{x:Bind ViewModel.IsMessageOpen, Mode=TwoWay}"
                 Message="{x:Bind ViewModel.Message, Mode=OneWay}"
                 Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}"
                 Title="{x:Bind ViewModel.MessageTitle, Mode=OneWay}" />
-        </StackPanel>
 
-        <StackPanel
-            Grid.Row="2"
-            Spacing="4"
-            Visibility="{x:Bind ViewModel.HasFolders, Mode=OneWay}">
-            <TextBlock x:Uid="FoldersHeader" Style="{StaticResource BodyStrongTextBlockStyle}" />
-            <ListView
-                x:Uid="FoldersList"
-                ItemsSource="{x:Bind ViewModel.Folders, Mode=OneWay}"
-                SelectionMode="None">
-                <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="x:String">
-                        <TextBlock Text="{x:Bind}" TextTrimming="CharacterEllipsis" />
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
-        </StackPanel>
+            <StackPanel
+                Grid.Row="1"
+                Spacing="8"
+                Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon VerticalAlignment="Center" Glyph="&#xE8B7;" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Style="{StaticResource TitleTextBlockStyle}"
+                        Text="{x:Bind ViewModel.SelectedName, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                </Grid>
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    IsTextSelectionEnabled="True"
+                    Style="{StaticResource BodyTextBlockStyle}"
+                    Text="{x:Bind ViewModel.SelectedPath, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- First run: no album yet. Same state as the gallery's. -->
+            <StackPanel
+                Grid.Row="1"
+                Padding="0,32"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="12"
+                Visibility="{x:Bind ViewModel.IsFirstRun, Mode=OneWay}">
+                <FontIcon
+                    HorizontalAlignment="Center"
+                    FontSize="48"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Glyph="&#xEB9F;" />
+                <TextBlock
+                    x:Uid="EmptyTitle"
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource SubtitleTextBlockStyle}" />
+                <TextBlock
+                    x:Uid="EmptyHint"
+                    MaxWidth="400"
+                    HorizontalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource BodyTextBlockStyle}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+                <Button
+                    x:Uid="EmptyAddFolderButton"
+                    HorizontalAlignment="Center"
+                    Command="{x:Bind ViewModel.AddFolderCommand}"
+                    Style="{StaticResource AccentButtonStyle}" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </Page>

@@ -47,15 +47,20 @@ public enum SortDirection
 
 /// <summary>What the gallery asks the library for: a text filter, an order and optionally one folder.</summary>
 /// <param name="FolderId">Only screenshots of this folder, or null for every folder.</param>
+/// <param name="SubfolderPath">
+/// Only screenshots inside this directory, at any depth, or null. The path is compared exactly as the scan stored it
+/// (ordinal, so case matters).
+/// </param>
 public sealed record GalleryQuery(
     TextFilter Text = TextFilter.All,
     GallerySort Sort = GallerySort.Modified,
     SortDirection Direction = SortDirection.Descending,
-    long? FolderId = null)
+    long? FolderId = null,
+    string? SubfolderPath = null)
 {
     /// <summary>No filter, newest modified first.</summary>
     public static GalleryQuery Default { get; } = new();
 
-    /// <summary>True when the text filter or the folder narrows the list. The order alone never does.</summary>
-    public bool IsFiltered => Text != TextFilter.All || FolderId is not null;
+    /// <summary>True when the text filter, the folder or the subfolder narrows the list. The order alone never does.</summary>
+    public bool IsFiltered => Text != TextFilter.All || FolderId is not null || SubfolderPath is not null;
 }
