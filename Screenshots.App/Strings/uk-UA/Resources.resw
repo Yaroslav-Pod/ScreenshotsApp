@@ -474,4 +474,22 @@
   <data name="InfoTextFailed" xml:space="preserve">
     <value>Не вдалося розпізнати</value>
   </data>
+  <data name="AlbumGridSearchPlaceholder" xml:space="preserve">
+    <value>Пошук в альбомі…</value>
+  </data>
+  <data name="AlbumEmptyText.Text" xml:space="preserve">
+    <value>У цій папці ще немає скріншотів.</value>
+  </data>
+  <data name="AlbumNoMatchHint.Text" xml:space="preserve">
+    <value>Змініть фільтр або скиньте його.</value>
+  </data>
+  <data name="AlbumPathBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Шлях до папки</value>
+  </data>
+  <data name="AlbumShowInExplorerButton.Content" xml:space="preserve">
+    <value>Показати в провіднику</value>
+  </data>
+  <data name="AlbumShowInExplorerButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Показати цю папку в провіднику</value>
+  </data>
 </root>

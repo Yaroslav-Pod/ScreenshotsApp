@@ -182,6 +182,13 @@ public sealed partial class ScreenshotGrid : UserControl
         set => AlbumDropDown.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>Replaces the search box's placeholder text (the default says what the gallery searches).</summary>
+    public string SearchPlaceholder
+    {
+        get => SearchBox.PlaceholderText;
+        set => SearchBox.PlaceholderText = value;
+    }
+
     /// <summary>The album menu's flyout, for the page to put its entries in.</summary>
     public MenuFlyout AlbumMenu => AlbumMenuFlyout;
 
@@ -503,6 +510,12 @@ public sealed partial class ScreenshotGrid : UserControl
         else
         {
             Tiles.DeselectAll();
+        }
+
+        // A list of something else (another album) starts at the top.
+        if (ViewModel.ConsumeScrollReset())
+        {
+            _scrollOffset = 0;
         }
 
         // The grid has not measured the new list yet, so the offset is applied after the next layout pass.

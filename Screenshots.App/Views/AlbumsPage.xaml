@@ -1,9 +1,11 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="Screenshots.App.Views.AlbumsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Screenshots.App.Controls"
+    xmlns:conv="using:Screenshots.App.Converters"
+    xmlns:lib="using:Screenshots.Core.Library"
     xmlns:vm="using:Screenshots.App.ViewModels">
 
     <Page.Resources>
@@ -211,75 +213,141 @@
             Width="10"
             Style="{StaticResource ColumnSplitterStyle}" />
 
-        <!-- The selected album's side: the page InfoBar on top, then a placeholder that names the selection. The grid
-             takes whatever width the list leaves. -->
-        <Grid Grid.Column="2" Padding="24" RowSpacing="12">
+        <!-- The selected album's side: the page InfoBar on top, then the screenshot grid of the chosen album or folder
+             (the gallery's grid, without the album menu). The grid takes whatever width the list leaves. The right
+             padding is 0, so the grid's scrollbar strip sits at the window's edge, as in the gallery. -->
+        <Grid Grid.Column="2" Padding="24,24,0,24">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
             <InfoBar
+                Margin="0,0,24,12"
                 IsOpen="{x:Bind ViewModel.IsMessageOpen, Mode=TwoWay}"
                 Message="{x:Bind ViewModel.Message, Mode=OneWay}"
                 Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}"
                 Title="{x:Bind ViewModel.MessageTitle, Mode=OneWay}" />
 
-            <StackPanel
-                Grid.Row="1"
-                Spacing="8"
-                Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
-                <Grid ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <FontIcon VerticalAlignment="Center" Glyph="&#xE8B7;" />
-                    <TextBlock
-                        Grid.Column="1"
-                        Style="{StaticResource TitleTextBlockStyle}"
-                        Text="{x:Bind ViewModel.SelectedName, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis" />
-                </Grid>
-                <TextBlock
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    IsTextSelectionEnabled="True"
-                    Style="{StaticResource BodyTextBlockStyle}"
-                    Text="{x:Bind ViewModel.SelectedPath, Mode=OneWay}"
-                    TextWrapping="Wrap" />
-            </StackPanel>
+            <controls:ScreenshotGrid x:Name="TileGrid" Grid.Row="1" ShowAlbumFilter="False">
+                <!-- The path line: the folder's path as a breadcrumb, and a button that opens it in Explorer. -->
+                <controls:ScreenshotGrid.BelowToolbar>
+                    <Grid
+                        Margin="0,0,24,0"
+                        ColumnSpacing="12"
+                        Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-            <!-- First run: no album yet. Same state as the gallery's. -->
-            <StackPanel
-                Grid.Row="1"
-                Padding="0,32"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Spacing="12"
-                Visibility="{x:Bind ViewModel.IsFirstRun, Mode=OneWay}">
-                <FontIcon
-                    HorizontalAlignment="Center"
-                    FontSize="48"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Glyph="&#xEB9F;" />
-                <TextBlock
-                    x:Uid="EmptyTitle"
-                    HorizontalAlignment="Center"
-                    Style="{StaticResource SubtitleTextBlockStyle}" />
-                <TextBlock
-                    x:Uid="EmptyHint"
-                    MaxWidth="400"
-                    HorizontalAlignment="Center"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Style="{StaticResource BodyTextBlockStyle}"
-                    TextAlignment="Center"
-                    TextWrapping="Wrap" />
-                <Button
-                    x:Uid="EmptyAddFolderButton"
-                    HorizontalAlignment="Center"
-                    Command="{x:Bind ViewModel.AddFolderCommand}"
-                    Style="{StaticResource AccentButtonStyle}" />
-            </StackPanel>
+                        <!-- The parts above the album are shown in the secondary colour and do nothing when clicked. -->
+                        <BreadcrumbBar
+                            x:Uid="AlbumPathBar"
+                            VerticalAlignment="Center"
+                            ItemClicked="PathBar_ItemClicked"
+                            ItemsSource="{x:Bind GridViewModel.PathParts, Mode=OneWay}">
+                            <BreadcrumbBar.ItemTemplate>
+                                <DataTemplate x:DataType="lib:PathCrumb">
+                                    <Grid>
+                                        <TextBlock Text="{x:Bind Name}" Visibility="{x:Bind IsSelectable}" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="{x:Bind Name}"
+                                            Visibility="{x:Bind conv:PathCrumbView.NotSelectable(IsSelectable)}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BreadcrumbBar.ItemTemplate>
+                        </BreadcrumbBar>
+
+                        <Button
+                            x:Uid="AlbumShowInExplorerButton"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Click="ShowSelectedInExplorer_Click" />
+                    </Grid>
+                </controls:ScreenshotGrid.BelowToolbar>
+
+                <controls:ScreenshotGrid.Overlay>
+                    <Grid>
+                        <ProgressRing
+                            x:Uid="GalleryLoadingRing"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            IsActive="{x:Bind GridViewModel.IsLoading, Mode=OneWay}" />
+
+                        <!-- First run: no album yet. Same state as the gallery's. -->
+                        <StackPanel
+                            Padding="0,32"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="12"
+                            Visibility="{x:Bind GridViewModel.IsFirstRun, Mode=OneWay}">
+                            <FontIcon
+                                HorizontalAlignment="Center"
+                                FontSize="48"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xEB9F;" />
+                            <TextBlock
+                                x:Uid="EmptyTitle"
+                                HorizontalAlignment="Center"
+                                Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <TextBlock
+                                x:Uid="EmptyHint"
+                                MaxWidth="400"
+                                HorizontalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource BodyTextBlockStyle}"
+                                TextAlignment="Center"
+                                TextWrapping="Wrap" />
+                            <Button
+                                x:Uid="EmptyAddFolderButton"
+                                HorizontalAlignment="Center"
+                                Command="{x:Bind ViewModel.AddFolderCommand}"
+                                Style="{StaticResource AccentButtonStyle}" />
+                        </StackPanel>
+
+                        <!-- The filter leaves nothing. -->
+                        <StackPanel
+                            Padding="0,32"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="12"
+                            Visibility="{x:Bind GridViewModel.IsNoMatch, Mode=OneWay}">
+                            <FontIcon
+                                HorizontalAlignment="Center"
+                                FontSize="48"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xE71C;" />
+                            <TextBlock
+                                x:Uid="GalleryNoMatchTitle"
+                                HorizontalAlignment="Center"
+                                Style="{StaticResource SubtitleTextBlockStyle}" />
+                            <TextBlock
+                                x:Uid="AlbumNoMatchHint"
+                                MaxWidth="400"
+                                HorizontalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource BodyTextBlockStyle}"
+                                TextAlignment="Center"
+                                TextWrapping="Wrap" />
+                            <Button
+                                x:Uid="GalleryNoMatchReset"
+                                HorizontalAlignment="Center"
+                                Command="{x:Bind GridViewModel.ResetFiltersCommand}" />
+                        </StackPanel>
+
+                        <!-- The album or the folder holds no screenshots. -->
+                        <TextBlock
+                            x:Uid="AlbumEmptyText"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource BodyTextBlockStyle}"
+                            Visibility="{x:Bind GridViewModel.IsNoScreenshots, Mode=OneWay}" />
+                    </Grid>
+                </controls:ScreenshotGrid.Overlay>
+            </controls:ScreenshotGrid>
         </Grid>
     </Grid>
 </Page>

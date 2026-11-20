@@ -284,6 +284,18 @@ public sealed partial class AlbumsViewModel : ObservableObject
     /// </summary>
     public void SelectNode(AlbumNode node) => SelectedNode = Find(_allAlbums, node.Path) ?? node;
 
+    /// <summary>Selects the album or folder with this path (case does not matter). Does nothing when there is none.</summary>
+    public void SelectPath(string path)
+    {
+        if (Find(_allAlbums, path) is { } node)
+        {
+            SelectedNode = node;
+        }
+    }
+
+    /// <summary>Every album with its folders, whatever the name filter says.</summary>
+    public IReadOnlyList<AlbumNode> AllAlbums => _allAlbums;
+
     private static AlbumNode ToNode(LibraryAlbum album, HashSet<string> expanded)
     {
         var name = Path.GetFileName(album.Folder.Path);

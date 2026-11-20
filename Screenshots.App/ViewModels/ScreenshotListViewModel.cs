@@ -111,6 +111,44 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
     /// </summary>
     protected virtual bool HasContext => true;
 
+    /// <summary>
+    /// Whether the query narrows the list, so an empty result means "nothing matches" and not "nothing is here". A list
+    /// that is fixed to one album does not count the album as a filter.
+    /// </summary>
+    protected virtual bool IsFiltered(GalleryQuery query) => query.IsFiltered;
+
+    private bool _scrollResetPending;
+
+    /// <summary>The next list read starts at the top instead of at the scroll position the old list had.</summary>
+    protected void RequestScrollReset() => _scrollResetPending = true;
+
+    /// <summary>
+    /// True once after <see cref="RequestScrollReset"/>: the control asks while it restores the view after a read, and
+    /// then scrolls to the top.
+    /// </summary>
+    public bool ConsumeScrollReset()
+    {
+        var pending = _scrollResetPending;
+        _scrollResetPending = false;
+        return pending;
+    }
+
+    /// <summary>
+    /// Takes the info panel's open state from the settings again. The setting is shared by every list, and a list that was
+    /// not on screen when another one changed it has not heard of the change.
+    /// </summary>
+    public void SyncInfoOpen()
+    {
+        if (Info.IsOpen == _settings.InfoPanelOpen)
+        {
+            return;
+        }
+
+        Info.IsOpen = _settings.InfoPanelOpen;
+        OnPropertyChanged(nameof(IsInfoOpen));
+        OnPropertyChanged(nameof(IsInfoPanelVisible));
+    }
+
     /// <summary>The albums the info panel names a screenshot's album from.</summary>
     protected virtual IReadOnlyList<AlbumOption> InfoAlbums => [];
 
@@ -377,7 +415,7 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
             _pendingPictures.Clear();
             OnReadApplying(read);
             ScreenshotCount = items.Count;
-            IsListFiltered = read.Query.IsFiltered;
+            IsListFiltered = IsFiltered(read.Query);
             _listSort = read.Query.Sort;
             OnReadApplied(read);
 

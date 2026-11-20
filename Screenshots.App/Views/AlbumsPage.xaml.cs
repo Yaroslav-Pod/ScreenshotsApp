@@ -6,10 +6,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.Windows.ApplicationModel.Resources;
 using Screenshots.App.Services;
 using Screenshots.App.ViewModels;
+using Screenshots.Core.Library;
 
 namespace Screenshots.App.Views;
 
@@ -53,12 +55,16 @@ public sealed partial class AlbumsPage : Page
 
     public AlbumsViewModel ViewModel { get; }
 
+    /// <summary>The screenshots of the chosen album or folder, shown on the right.</summary>
+    public AlbumGridViewModel GridViewModel { get; }
+
     public AlbumsPage()
     {
         // Frame.Navigate creates pages with this parameterless constructor, so the shared
         // ViewModel is fetched here instead of being passed in.
         var services = ((App)Application.Current).Services;
         ViewModel = services.GetRequiredService<AlbumsViewModel>();
+        GridViewModel = services.GetRequiredService<AlbumGridViewModel>();
         _settings = services.GetRequiredService<AppSettings>();
 
         // The frame keeps this page, so the tree keeps its scroll position and expanded folders when the user leaves.
@@ -81,6 +87,13 @@ public sealed partial class AlbumsPage : Page
         // The page is cached for the whole run, so one subscription is enough.
         services.GetRequiredService<MainWindow>().AlbumsRailReselected += (_, _) => SetClosed(!_closed);
 
+        TileGrid.ViewModel = GridViewModel;
+        TileGrid.SearchPlaceholder = _strings.GetString("AlbumGridSearchPlaceholder");
+        TileGrid.Title = ViewModel.SelectedName;
+
+        // A double click or Enter on a tile opens it.
+        TileGrid.ItemOpened += (_, id) => Frame.Navigate(typeof(DetailPage), id, new DrillInNavigationTransitionInfo());
+
         SyncTree();
         ViewModel.PropertyChanged += (_, e) =>
         {
@@ -91,6 +104,7 @@ public sealed partial class AlbumsPage : Page
                     break;
                 case nameof(AlbumsViewModel.SelectedNode):
                     SyncSelection();
+                    TileGrid.Title = ViewModel.SelectedName;
                     break;
             }
         };
@@ -102,7 +116,33 @@ public sealed partial class AlbumsPage : Page
 
         // The albums may have changed since the page was last shown (added from the gallery's first-run button).
         ViewModel.LoadAlbumsCommand.Execute(null);
+        GridViewModel.EnsureLoaded();
+
+        // The info panel's open state is shared with the gallery, which may have changed it meanwhile.
+        GridViewModel.SyncInfoOpen();
+
+        // The tile size is shared by every grid: the one on screen decides how the pictures are decoded.
+        TileGrid.ClaimBoxHeight();
+
+        // Coming back from Detail the page is the cached one, but the keyboard focus was lost with the page that
+        // left. It goes back to the selected tile (or the first visible one) once the layout is in place.
+        if (e.NavigationMode == NavigationMode.Back)
+        {
+            TileGrid.FocusTile();
+        }
     }
+
+    // A part of the path at or below the album selects that folder; the parts above the album do nothing.
+    private void PathBar_ItemClicked(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
+    {
+        if (args.Item is PathCrumb { IsSelectable: true } crumb)
+        {
+            ViewModel.SelectPath(crumb.Path);
+        }
+    }
+
+    private void ShowSelectedInExplorer_Click(object sender, RoutedEventArgs e) =>
+        ViewModel.ShowInExplorerCommand.Execute(ViewModel.SelectedNode);
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {

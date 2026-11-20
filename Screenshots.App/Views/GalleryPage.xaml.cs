@@ -83,6 +83,9 @@ public sealed partial class GalleryPage : Page
         base.OnNavigatedTo(e);
         ViewModel.LoadCommand.Execute(null);
 
+        // The info panel's open state is shared with the Albums page, which may have changed it meanwhile.
+        ViewModel.SyncInfoOpen();
+
         // The tile size is shared by every grid: the one on screen decides how the pictures are decoded.
         TileGrid.ClaimBoxHeight();
 

@@ -474,4 +474,22 @@
   <data name="InfoTextFailed" xml:space="preserve">
     <value>Recognition failed</value>
   </data>
+  <data name="AlbumGridSearchPlaceholder" xml:space="preserve">
+    <value>Search in album…</value>
+  </data>
+  <data name="AlbumEmptyText.Text" xml:space="preserve">
+    <value>There are no screenshots in this folder yet.</value>
+  </data>
+  <data name="AlbumNoMatchHint.Text" xml:space="preserve">
+    <value>Change the filter or reset it.</value>
+  </data>
+  <data name="AlbumPathBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Folder path</value>
+  </data>
+  <data name="AlbumShowInExplorerButton.Content" xml:space="preserve">
+    <value>Show in Explorer</value>
+  </data>
+  <data name="AlbumShowInExplorerButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Show this folder in Explorer</value>
+  </data>
 </root>

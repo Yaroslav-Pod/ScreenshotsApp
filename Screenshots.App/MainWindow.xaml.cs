@@ -74,9 +74,13 @@ namespace Screenshots.App
             _ => typeof(SettingsPage),
         };
 
-        // Detail belongs to the gallery: it is reached from it and keeps its entry selected.
-        private static string TagFor(Type page) =>
-            page == typeof(AlbumsPage) ? "albums"
+        // The rail page that was shown last. Detail belongs to the page it was opened from (the gallery or Albums) and
+        // keeps that page's entry selected.
+        private Type _railPage = typeof(GalleryPage);
+
+        private string TagFor(Type page) =>
+            page == typeof(DetailPage) ? TagFor(_railPage)
+            : page == typeof(AlbumsPage) ? "albums"
             : page == typeof(SettingsPage) ? "settings"
             : "gallery";
 
@@ -107,8 +111,8 @@ namespace Screenshots.App
                 return;
             }
 
-            // Clicking Gallery while a screenshot is open goes back to the list instead of stacking a second one.
-            if (page == typeof(GalleryPage) && ContentFrame.CurrentSourcePageType == typeof(DetailPage) && ContentFrame.CanGoBack)
+            // Clicking the entry Detail was opened from goes back to its list instead of stacking a second one.
+            if (page == _railPage && ContentFrame.CurrentSourcePageType == typeof(DetailPage) && ContentFrame.CanGoBack)
             {
                 ContentFrame.GoBack();
                 return;
@@ -123,6 +127,11 @@ namespace Screenshots.App
         // The frame raises Navigated after every move, including a back from Detail, so the rail follows it.
         private void ContentFrame_Navigated(object sender, NavigationEventArgs e)
         {
+            if (e.SourcePageType != typeof(DetailPage))
+            {
+                _railPage = e.SourcePageType;
+            }
+
             var selected = TagFor(e.SourcePageType);
             foreach (var (tag, selection, bar) in _rail)
             {
