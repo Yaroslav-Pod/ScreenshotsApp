@@ -10,6 +10,9 @@ public sealed class LibraryService
 {
     private readonly ImageRepository _images;
 
+    // One scan at a time: a second request waits for the first and then plans from the rows the first wrote.
+    private readonly SemaphoreSlim _scanGate = new(1, 1);
+
     internal LibraryService(ImageRepository images)
     {
         _images = images;
@@ -95,8 +98,19 @@ public sealed class LibraryService
     /// An unknown id does nothing. The caller must stop the background work first, because a screenshot that
     /// disappears while a stage runs on it makes that stage's write fail.
     /// </summary>
-    public Task RemoveFolderAsync(long folderId, CancellationToken cancellationToken = default) =>
-        _images.DeleteFolderAsync(folderId, cancellationToken);
+    public async Task RemoveFolderAsync(long folderId, CancellationToken cancellationToken = default)
+    {
+        // Waits for a running scan, so a scan never writes rows for a folder that is deleted under it.
+        await _scanGate.WaitAsync(cancellationToken);
+        try
+        {
+            await _images.DeleteFolderAsync(folderId, cancellationToken);
+        }
+        finally
+        {
+            _scanGate.Release();
+        }
+    }
 
     /// <summary>
     /// The watched folders in the order they were added, each with its screenshot count and the tree of folders
@@ -123,17 +137,25 @@ public sealed class LibraryService
     /// </summary>
     public async Task<ScanReport> ScanAsync(CancellationToken cancellationToken = default)
     {
-        int added = 0, changed = 0, removed = 0;
-
-        foreach (var folder in await _images.GetFoldersAsync(cancellationToken))
+        await _scanGate.WaitAsync(cancellationToken);
+        try
         {
-            var report = await ScanOneAsync(folder, cancellationToken);
-            added += report.Added;
-            changed += report.Changed;
-            removed += report.Removed;
-        }
+            int added = 0, changed = 0, removed = 0;
 
-        return new ScanReport(added, changed, removed);
+            foreach (var folder in await _images.GetFoldersAsync(cancellationToken))
+            {
+                var report = await ScanOneCoreAsync(folder, cancellationToken);
+                added += report.Added;
+                changed += report.Changed;
+                removed += report.Removed;
+            }
+
+            return new ScanReport(added, changed, removed);
+        }
+        finally
+        {
+            _scanGate.Release();
+        }
     }
 
     /// <summary>
@@ -142,11 +164,21 @@ public sealed class LibraryService
     /// </summary>
     public async Task<ScanReport> ScanFolderAsync(long folderId, CancellationToken cancellationToken = default)
     {
-        var folder = (await _images.GetFoldersAsync(cancellationToken)).FirstOrDefault(f => f.Id == folderId);
-        return folder is null ? new ScanReport(0, 0, 0) : await ScanOneAsync(folder, cancellationToken);
+        await _scanGate.WaitAsync(cancellationToken);
+        try
+        {
+            // Looked up inside the gate: a removal that ran first must be seen.
+            var folder = (await _images.GetFoldersAsync(cancellationToken)).FirstOrDefault(f => f.Id == folderId);
+            return folder is null ? new ScanReport(0, 0, 0) : await ScanOneCoreAsync(folder, cancellationToken);
+        }
+        finally
+        {
+            _scanGate.Release();
+        }
     }
 
-    private async Task<ScanReport> ScanOneAsync(FolderRow folder, CancellationToken cancellationToken)
+    // The caller holds _scanGate. The gate is not reentrant, so nothing under it may take it again.
+    private async Task<ScanReport> ScanOneCoreAsync(FolderRow folder, CancellationToken cancellationToken)
     {
         if (!Directory.Exists(folder.Path))
         {

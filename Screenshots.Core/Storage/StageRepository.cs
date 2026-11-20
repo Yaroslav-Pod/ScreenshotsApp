@@ -83,7 +83,8 @@ internal sealed class StageRepository
 
     /// <summary>
     /// Records the state of one screenshot in one stage. Failing counts an attempt; finishing clears
-    /// the count; moving to a different stage version starts counting again.
+    /// the count; moving to a different stage version starts counting again. A screenshot that is no longer in
+    /// the library (its row was deleted while a stage ran on it) is ignored: nothing is written and nothing fails.
     /// </summary>
     public Task SetStateAsync(
         long imageId,
@@ -96,7 +97,8 @@ internal sealed class StageRepository
             (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
                 """
                 INSERT INTO image_stage (image_id, stage, version, status, attempts, last_error, updated_at)
-                VALUES (@imageId, @stage, @version, @status, CASE WHEN @status = @failed THEN 1 ELSE 0 END, @error, @now)
+                SELECT @imageId, @stage, @version, @status, CASE WHEN @status = @failed THEN 1 ELSE 0 END, @error, @now
+                WHERE EXISTS (SELECT 1 FROM images WHERE id = @imageId)
                 ON CONFLICT (image_id, stage) DO UPDATE SET
                     attempts = CASE
                         WHEN excluded.status = @done THEN 0
