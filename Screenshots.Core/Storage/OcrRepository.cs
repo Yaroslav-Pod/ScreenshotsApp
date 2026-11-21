@@ -1,5 +1,6 @@
 using Dapper;
 using Screenshots.Core.Abstractions;
+using Screenshots.Core.Stages;
 
 namespace Screenshots.Core.Storage;
 
@@ -15,7 +16,9 @@ internal sealed class OcrRepository
 
     /// <summary>
     /// Makes <paramref name="lines"/> the only lines of the screenshot. The old lines are deleted and the new
-    /// ones inserted in one transaction, so a reader or a crash never sees half of each.
+    /// ones inserted in one transaction, so a reader or a crash never sees half of each. In the same transaction the
+    /// screenshot's search stage row is removed: what was derived from the old lines is stale, and a missing row makes the
+    /// queue run that stage again.
     /// </summary>
     /// <param name="engine">Engine name and version, stored with every line.</param>
     public Task ReplaceLinesAsync(
@@ -29,6 +32,11 @@ internal sealed class OcrRepository
                 await connection.ExecuteAsync(new CommandDefinition(
                     "DELETE FROM ocr_lines WHERE image_id = @imageId",
                     new { imageId },
+                    transaction,
+                    cancellationToken: cancellationToken));
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "DELETE FROM image_stage WHERE image_id = @imageId AND stage = @searchStage",
+                    new { imageId, searchStage = SearchIndexStage.StageName },
                     transaction,
                     cancellationToken: cancellationToken));
 

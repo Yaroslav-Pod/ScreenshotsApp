@@ -3,6 +3,7 @@ using Screenshots.Core.Abstractions;
 using Screenshots.Core.Library;
 using Screenshots.Core.Packs;
 using Screenshots.Core.Pipeline;
+using Screenshots.Core.Search;
 using Screenshots.Core.Stages;
 using Screenshots.Core.Storage;
 
@@ -23,7 +24,14 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton(sp => new ImageRepository(sp.GetRequiredService<Database>()));
         services.AddSingleton(sp => new StageRepository(sp.GetRequiredService<Database>()));
         services.AddSingleton(sp => new OcrRepository(sp.GetRequiredService<Database>()));
+        services.AddSingleton(sp => new SearchIndexRepository(sp.GetRequiredService<Database>()));
         services.AddSingleton(sp => new LibraryService(sp.GetRequiredService<ImageRepository>()));
+        services.AddSingleton(new TextAnalyzer());
+        services.AddSingleton(new SearchOptions());
+        services.AddSingleton(sp => new SearchService(
+            sp.GetRequiredService<SearchIndexRepository>(),
+            sp.GetRequiredService<TextAnalyzer>(),
+            sp.GetRequiredService<SearchOptions>()));
 
         // GetService, not GetRequiredService, for the engine: see the OCR stage below.
         services.AddSingleton(sp => new ScreenshotDetailService(
@@ -44,6 +52,13 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<IPipelineStage>(sp => new OcrStage(
             sp.GetService<IOcrEngine>(),
             sp.GetRequiredService<OcrRepository>()));
+
+        // SearchIndexStage must stay after OcrStage: it indexes the lines OCR just stored.
+        services.AddSingleton<IPipelineStage>(sp => new SearchIndexStage(
+            sp.GetService<IOcrEngine>(),
+            sp.GetRequiredService<OcrRepository>(),
+            sp.GetRequiredService<SearchIndexRepository>(),
+            sp.GetRequiredService<TextAnalyzer>()));
         services.AddSingleton(sp => new StageRunner(
             sp.GetServices<IPipelineStage>(),
             sp.GetRequiredService<StageRepository>()));

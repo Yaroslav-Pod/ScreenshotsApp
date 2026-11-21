@@ -96,13 +96,7 @@ internal sealed class ImageRepository
     /// </summary>
     public async Task<IReadOnlyList<ImageRow>> GetScreenshotsAsync(GalleryQuery query, CancellationToken cancellationToken = default)
     {
-        var textCondition = query.Text switch
-        {
-            TextFilter.WithText => HasLines,
-            TextFilter.WithoutText => ReadWithoutText,
-            TextFilter.WithErrors => AttemptsUsedUp,
-            _ => "1 = 1",
-        };
+        var (filter, filterParameters) = BuildFilter(query);
 
         var direction = query.Direction == SortDirection.Ascending ? "ASC" : "DESC";
         var orderBy = query.Sort switch
@@ -114,31 +108,16 @@ internal sealed class ImageRepository
             _ => $"i.mtime {direction}, i.id {direction}",
         };
 
-        // A subfolder is "the path starts with this text". substr compares literally (LIKE would treat % and _ in a
-        // folder name as wildcards) and counts characters as Unicode code points, so the length is counted the same way.
-        var subfolderPrefix = query.SubfolderPath is null ? null : FolderPaths.PrefixOf(query.SubfolderPath);
-        var subfolderLength = subfolderPrefix?.EnumerateRunes().Count() ?? 0;
-
         var sql =
             "SELECT i.id AS Id, i.path AS Path, i.size AS Size, i.mtime AS Mtime, i.ctime AS Ctime, i.width AS Width, i.height AS Height, i.thumb_path AS ThumbPath " +
             "FROM images i " +
-            "WHERE (@folderId IS NULL OR i.folder_id = @folderId) " +
-            "AND (@subfolderPrefix IS NULL OR substr(i.path, 1, @subfolderLength) = @subfolderPrefix) AND " + textCondition + " " +
+            "WHERE " + filter + " " +
             "ORDER BY " + orderBy;
 
         using var connection = _db.OpenRead();
         var rows = (await connection.QueryAsync<ImageRow>(new CommandDefinition(
             sql,
-            new
-            {
-                folderId = query.FolderId,
-                subfolderPrefix,
-                subfolderLength,
-                ocrStage = OcrStage.StageName,
-                done = (int)StageState.Done,
-                failed = (int)StageState.Failed,
-                maxAttempts = StageRunner.MaxAttempts,
-            },
+            filterParameters,
             cancellationToken: cancellationToken))).AsList();
 
         if (query.Sort == GallerySort.Name)
@@ -151,6 +130,42 @@ internal sealed class ImageRepository
         }
 
         return rows;
+    }
+
+    /// <summary>
+    /// The condition and parameters that say which screenshots a <see cref="GalleryQuery"/> means (folder, subfolder and
+    /// text filter, on the alias "i"). The gallery list and the search candidates both use it, so the meaning is written once.
+    /// The condition is built from fixed strings; every value is a parameter.
+    /// </summary>
+    internal static (string Condition, object Parameters) BuildFilter(GalleryQuery query)
+    {
+        var textCondition = query.Text switch
+        {
+            TextFilter.WithText => HasLines,
+            TextFilter.WithoutText => ReadWithoutText,
+            TextFilter.WithErrors => AttemptsUsedUp,
+            _ => "1 = 1",
+        };
+
+        // A subfolder is "the path starts with this text". substr compares literally (LIKE would treat % and _ in a
+        // folder name as wildcards) and counts characters as Unicode code points, so the length is counted the same way.
+        var subfolderPrefix = query.SubfolderPath is null ? null : FolderPaths.PrefixOf(query.SubfolderPath);
+        var subfolderLength = subfolderPrefix?.EnumerateRunes().Count() ?? 0;
+
+        var condition =
+            "(@folderId IS NULL OR i.folder_id = @folderId) " +
+            "AND (@subfolderPrefix IS NULL OR substr(i.path, 1, @subfolderLength) = @subfolderPrefix) AND " + textCondition;
+        var parameters = new
+        {
+            folderId = query.FolderId,
+            subfolderPrefix,
+            subfolderLength,
+            ocrStage = OcrStage.StageName,
+            done = (int)StageState.Done,
+            failed = (int)StageState.Failed,
+            maxAttempts = StageRunner.MaxAttempts,
+        };
+        return (condition, parameters);
     }
 
     /// <summary>One listed row by id, or null when it no longer exists.</summary>

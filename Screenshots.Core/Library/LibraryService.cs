@@ -111,7 +111,7 @@ public sealed class LibraryService
         return found.ToHashSet();
     }
 
-    private static LibraryScreenshot ToScreenshot(ImageRow row) => new(
+    internal static LibraryScreenshot ToScreenshot(ImageRow row) => new(
         row.Id,
         row.Path,
         row.Size,
