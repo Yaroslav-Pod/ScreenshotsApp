@@ -163,6 +163,25 @@ internal sealed class ImageRepository
             cancellationToken: cancellationToken));
     }
 
+    /// <summary>
+    /// The ids from <paramref name="ids"/> that have a row. The list travels as one JSON array and is unpacked by
+    /// <c>json_each</c>, so its length is not limited by SQLite's parameter count.
+    /// </summary>
+    public async Task<IReadOnlyList<long>> GetExistingIdsAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        using var connection = _db.OpenRead();
+        var rows = await connection.QueryAsync<long>(new CommandDefinition(
+            "SELECT id FROM images WHERE id IN (SELECT value FROM json_each(@ids))",
+            new { ids = System.Text.Json.JsonSerializer.Serialize(ids) },
+            cancellationToken: cancellationToken));
+        return rows.AsList();
+    }
+
     /// <summary>Stores the pixel size the metadata stage read from the file.</summary>
     public Task SaveDimensionsAsync(long imageId, int width, int height, CancellationToken cancellationToken = default) =>
         _db.WriteAsync(

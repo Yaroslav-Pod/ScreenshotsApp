@@ -101,6 +101,16 @@ public sealed class LibraryService
         return row is null ? null : ToScreenshot(row);
     }
 
+    /// <summary>
+    /// Which of these screenshot ids are still in the library, in one read. For a page that holds a list of ids and wants
+    /// to drop the ones a scan removed. Does not touch the disk.
+    /// </summary>
+    public async Task<IReadOnlySet<long>> GetExistingIdsAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken = default)
+    {
+        var found = await _images.GetExistingIdsAsync(ids, cancellationToken);
+        return found.ToHashSet();
+    }
+
     private static LibraryScreenshot ToScreenshot(ImageRow row) => new(
         row.Id,
         row.Path,
