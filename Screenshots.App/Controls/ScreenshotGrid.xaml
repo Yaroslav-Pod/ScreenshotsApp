@@ -6,6 +6,11 @@
     xmlns:conv="using:Screenshots.App.Converters"
     xmlns:vm="using:Screenshots.App.ViewModels">
 
+    <!-- Ctrl+F puts the focus in the search box, on every page that has a grid. -->
+    <UserControl.KeyboardAccelerators>
+        <KeyboardAccelerator Key="F" Invoked="FocusSearch_Invoked" Modifiers="Control" />
+    </UserControl.KeyboardAccelerators>
+
     <UserControl.Resources>
         <!-- The tile is as wide as the layout makes it for the picture's real aspect ratio and as high as a line, so
              the picture fills it (UniformToFill) without grey bars. Only a banner wider than the row is cropped:
@@ -59,120 +64,141 @@
              shrinks first, the title (at most 240) takes the rest and is cut off at its column's edge, never pushing
              the controls. The thin column before the menus takes whatever the capped columns leave, so the menus stay at
              the right edge. The buttons show the current choice, with the text trimmed to a fixed width; the menus are
-             synced in code-behind (SyncChoices) because a menu's checked item and the button text follow the view model. -->
-        <Grid
+             synced in code-behind (SyncChoices) because a menu's checked item and the button text follow the view model.
+             The summary line of a search sits under the row; a collapsed line leaves no gap in the stack. -->
+        <StackPanel
             Grid.ColumnSpan="2"
             Margin="0,0,24,0"
-            ColumnSpacing="8"
-            Visibility="{x:Bind ViewModel.IsToolbarVisible, Mode=OneWay}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="0" MaxWidth="240" />
-                <ColumnDefinition Width="3*" MinWidth="80" MaxWidth="320" />
-                <ColumnDefinition Width="0.01*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <!-- A grid, not a stack: its second column is as wide as the column leaves, and the text is cut off there
-                 (no ellipsis, no wrapping). TitleHost is also clipped to its size in code-behind. -->
-            <Grid x:Name="TitleHost" ColumnSpacing="12" SizeChanged="TitleHost_SizeChanged">
+            Spacing="12">
+            <Grid
+                ColumnSpacing="8"
+                Visibility="{x:Bind ViewModel.IsToolbarVisible, Mode=OneWay}">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="0" MaxWidth="240" />
+                    <ColumnDefinition Width="3*" MinWidth="80" MaxWidth="320" />
+                    <ColumnDefinition Width="0.01*" />
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <FontIcon VerticalAlignment="Center" Glyph="&#xEB9F;" />
-                <TextBlock
-                    x:Name="TitleText"
+
+                <!-- A grid, not a stack: its second column is as wide as the column leaves, and the text is cut off there
+                     (no ellipsis, no wrapping). TitleHost is also clipped to its size in code-behind. -->
+                <Grid x:Name="TitleHost" ColumnSpacing="12" SizeChanged="TitleHost_SizeChanged">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon VerticalAlignment="Center" Glyph="&#xEB9F;" />
+                    <TextBlock
+                        x:Name="TitleText"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource TitleTextBlockStyle}"
+                        TextTrimming="None"
+                        TextWrapping="NoWrap" />
+                </Grid>
+
+                <!-- The text goes to the view model, which starts the search after a short pause (TextChanged). Enter starts it
+                     at once (QuerySubmitted); Esc clears the box. There is no suggestion list. It waits for the first read. -->
+                <AutoSuggestBox
+                    x:Name="SearchBox"
+                    x:Uid="GallerySearch"
                     Grid.Column="1"
                     VerticalAlignment="Center"
-                    Style="{StaticResource TitleTextBlockStyle}"
-                    TextTrimming="None"
-                    TextWrapping="NoWrap" />
+                    IsEnabled="{x:Bind ViewModel.HasLoaded, Mode=OneWay}"
+                    PreviewKeyDown="SearchBox_PreviewKeyDown"
+                    QueryIcon="Find"
+                    QuerySubmitted="SearchBox_QuerySubmitted"
+                    TextChanged="SearchBox_TextChanged" />
+
+                <DropDownButton x:Uid="GalleryFilter" Grid.Column="3" MaxWidth="124">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon FontSize="16" Glyph="&#xE71C;" />
+                        <TextBlock x:Name="FilterText" Grid.Column="1" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <DropDownButton.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                            <RadioMenuFlyoutItem x:Name="FilterAll" x:Uid="GalleryFilterAll" GroupName="Filter" Tag="0" Click="Filter_Click" />
+                            <RadioMenuFlyoutItem x:Name="FilterWithText" x:Uid="GalleryFilterWithText" GroupName="Filter" Tag="1" Click="Filter_Click" />
+                            <RadioMenuFlyoutItem x:Name="FilterWithoutText" x:Uid="GalleryFilterWithoutText" GroupName="Filter" Tag="2" Click="Filter_Click" />
+                            <RadioMenuFlyoutItem x:Name="FilterWithErrors" x:Uid="GalleryFilterWithErrors" GroupName="Filter" Tag="3" Click="Filter_Click" />
+                        </MenuFlyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+
+                <!-- Disabled while a search is shown: its results are ranked, and the button then reads "By relevance". -->
+                <DropDownButton
+                    x:Name="SortButton"
+                    x:Uid="GallerySort"
+                    Grid.Column="4"
+                    MaxWidth="150">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon FontSize="16" Glyph="&#xE8CB;" />
+                        <TextBlock x:Name="SortText" Grid.Column="1" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <DropDownButton.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                            <RadioMenuFlyoutItem x:Name="SortModified" x:Uid="GallerySortModified" GroupName="Sort" Tag="0" Click="Sort_Click" />
+                            <RadioMenuFlyoutItem x:Name="SortCreated" x:Uid="GallerySortCreated" GroupName="Sort" Tag="1" Click="Sort_Click" />
+                            <RadioMenuFlyoutItem x:Name="SortName" x:Uid="GallerySortName" GroupName="Sort" Tag="2" Click="Sort_Click" />
+                            <RadioMenuFlyoutItem x:Name="SortSize" x:Uid="GallerySortSize" GroupName="Sort" Tag="3" Click="Sort_Click" />
+                            <RadioMenuFlyoutItem x:Name="SortAspect" x:Uid="GallerySortAspect" GroupName="Sort" Tag="4" Click="Sort_Click" />
+                            <MenuFlyoutSeparator />
+                            <RadioMenuFlyoutItem x:Name="DirectionDescending" x:Uid="GallerySortDescending" GroupName="Direction" Tag="0" Click="Direction_Click" />
+                            <RadioMenuFlyoutItem x:Name="DirectionAscending" x:Uid="GallerySortAscending" GroupName="Direction" Tag="1" Click="Direction_Click" />
+                        </MenuFlyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+
+                <!-- The tile size is the height of a row. It is only how the grid looks right now: it is not in the view model and not saved. -->
+                <StackPanel
+                    Grid.Column="5"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <FontIcon FontSize="12" Glyph="&#xE91B;" />
+                    <Slider
+                        x:Name="TileSizeSlider"
+                        x:Uid="GalleryTileSize"
+                        Width="80"
+                        IsThumbToolTipEnabled="False"
+                        Maximum="320"
+                        Minimum="96"
+                        StepFrequency="8"
+                        Value="160"
+                        ValueChanged="TileSizeSlider_ValueChanged" />
+                    <FontIcon FontSize="20" Glyph="&#xE91B;" />
+                </StackPanel>
+
+                <!-- Shows or hides the info panel; the choice is kept (the view model saves it). -->
+                <ToggleButton
+                    x:Name="InfoToggle"
+                    x:Uid="GalleryInfoToggle"
+                    Grid.Column="6"
+                    VerticalAlignment="Center"
+                    IsChecked="{x:Bind ViewModel.IsInfoOpen, Mode=TwoWay}">
+                    <FontIcon FontSize="16" Glyph="&#xE946;" />
+                </ToggleButton>
             </Grid>
 
-            <!-- Not wired to anything yet: it only holds the place. -->
-            <AutoSuggestBox
-                x:Name="SearchBox"
-                x:Uid="GallerySearch"
-                Grid.Column="1"
-                VerticalAlignment="Center"
-                IsEnabled="False"
-                QueryIcon="Find" />
-
-            <DropDownButton x:Uid="GalleryFilter" Grid.Column="3" MaxWidth="124">
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <FontIcon FontSize="16" Glyph="&#xE71C;" />
-                    <TextBlock x:Name="FilterText" Grid.Column="1" TextTrimming="CharacterEllipsis" />
-                </Grid>
-                <DropDownButton.Flyout>
-                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                        <RadioMenuFlyoutItem x:Name="FilterAll" x:Uid="GalleryFilterAll" GroupName="Filter" Tag="0" Click="Filter_Click" />
-                        <RadioMenuFlyoutItem x:Name="FilterWithText" x:Uid="GalleryFilterWithText" GroupName="Filter" Tag="1" Click="Filter_Click" />
-                        <RadioMenuFlyoutItem x:Name="FilterWithoutText" x:Uid="GalleryFilterWithoutText" GroupName="Filter" Tag="2" Click="Filter_Click" />
-                        <RadioMenuFlyoutItem x:Name="FilterWithErrors" x:Uid="GalleryFilterWithErrors" GroupName="Filter" Tag="3" Click="Filter_Click" />
-                    </MenuFlyout>
-                </DropDownButton.Flyout>
-            </DropDownButton>
-
-            <DropDownButton x:Uid="GallerySort" Grid.Column="4" MaxWidth="150">
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <FontIcon FontSize="16" Glyph="&#xE8CB;" />
-                    <TextBlock x:Name="SortText" Grid.Column="1" TextTrimming="CharacterEllipsis" />
-                </Grid>
-                <DropDownButton.Flyout>
-                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                        <RadioMenuFlyoutItem x:Name="SortModified" x:Uid="GallerySortModified" GroupName="Sort" Tag="0" Click="Sort_Click" />
-                        <RadioMenuFlyoutItem x:Name="SortCreated" x:Uid="GallerySortCreated" GroupName="Sort" Tag="1" Click="Sort_Click" />
-                        <RadioMenuFlyoutItem x:Name="SortName" x:Uid="GallerySortName" GroupName="Sort" Tag="2" Click="Sort_Click" />
-                        <RadioMenuFlyoutItem x:Name="SortSize" x:Uid="GallerySortSize" GroupName="Sort" Tag="3" Click="Sort_Click" />
-                        <RadioMenuFlyoutItem x:Name="SortAspect" x:Uid="GallerySortAspect" GroupName="Sort" Tag="4" Click="Sort_Click" />
-                        <MenuFlyoutSeparator />
-                        <RadioMenuFlyoutItem x:Name="DirectionDescending" x:Uid="GallerySortDescending" GroupName="Direction" Tag="0" Click="Direction_Click" />
-                        <RadioMenuFlyoutItem x:Name="DirectionAscending" x:Uid="GallerySortAscending" GroupName="Direction" Tag="1" Click="Direction_Click" />
-                    </MenuFlyout>
-                </DropDownButton.Flyout>
-            </DropDownButton>
-
-            <!-- The tile size is the height of a row. It is only how the grid looks right now: it is not in the view model and not saved. -->
-            <StackPanel
-                Grid.Column="5"
-                VerticalAlignment="Center"
-                Orientation="Horizontal"
-                Spacing="8">
-                <FontIcon FontSize="12" Glyph="&#xE91B;" />
-                <Slider
-                    x:Name="TileSizeSlider"
-                    x:Uid="GalleryTileSize"
-                    Width="80"
-                    IsThumbToolTipEnabled="False"
-                    Maximum="320"
-                    Minimum="96"
-                    StepFrequency="8"
-                    Value="160"
-                    ValueChanged="TileSizeSlider_ValueChanged" />
-                <FontIcon FontSize="20" Glyph="&#xE91B;" />
-            </StackPanel>
-
-            <!-- Shows or hides the info panel; the choice is kept (the view model saves it). -->
-            <ToggleButton
-                x:Name="InfoToggle"
-                x:Uid="GalleryInfoToggle"
-                Grid.Column="6"
-                VerticalAlignment="Center"
-                IsChecked="{x:Bind ViewModel.IsInfoOpen, Mode=TwoWay}">
-                <FontIcon FontSize="16" Glyph="&#xE946;" />
-            </ToggleButton>
-        </Grid>
+            <TextBlock
+                x:Name="SearchSummaryText"
+                AutomationProperties.LiveSetting="Polite"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource BodyTextBlockStyle}"
+                Text="{x:Bind ViewModel.SearchSummary, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.IsSearchShown, Mode=OneWay}" />
+        </StackPanel>
 
         <!-- The page's content below the toolbar (the gallery's error and model bars). -->
         <ContentPresenter

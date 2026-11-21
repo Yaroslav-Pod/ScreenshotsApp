@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Screenshots.App.Services;
 using Screenshots.Core.Library;
 using Screenshots.Core.Pipeline;
+using Screenshots.Core.Search;
 
 namespace Screenshots.App.ViewModels;
 
@@ -25,10 +26,11 @@ public sealed partial class GalleryViewModel : ScreenshotListViewModel
         LibraryService library,
         IndexingService indexing,
         ScreenshotDetailService details,
+        SearchService search,
         AlbumsViewModel albums,
         ModelViewModel model,
         AppSettings settings)
-        : base(library, indexing, details, settings)
+        : base(library, indexing, details, search, settings)
     {
         _albums = albums;
         Model = model;
@@ -43,6 +45,7 @@ public sealed partial class GalleryViewModel : ScreenshotListViewModel
     [NotifyPropertyChangedFor(nameof(IsInfoPanelVisible))]
     [NotifyPropertyChangedFor(nameof(IsNoMatch))]
     [NotifyPropertyChangedFor(nameof(IsNoScreenshots))]
+    [NotifyPropertyChangedFor(nameof(IsNoResults))]
     public partial bool HasAlbums { get; private set; }
 
     /// <summary>The model recognition state, for the bar above the grid.</summary>
@@ -90,9 +93,18 @@ public sealed partial class GalleryViewModel : ScreenshotListViewModel
         return new GalleryRead(requested, screenshots, folders.Count > 0, albums);
     }
 
-    protected override void OnReadApplying(ListRead read) => HasAlbums = ((GalleryRead)read).HasAlbums;
+    // A search result is not a GalleryRead: it did not read the albums. The Albums view model has them (it reloads
+    // its tree before it reports a change), so the first-run state and the info panel's album names stay right.
+    protected override void OnReadApplying(ListRead read) =>
+        HasAlbums = read is GalleryRead gallery ? gallery.HasAlbums : _albums.HasAlbums;
 
-    protected override void OnReadApplied(ListRead read) => _albumOptions = ((GalleryRead)read).Albums;
+    protected override void OnReadApplied(ListRead read)
+    {
+        if (read is GalleryRead gallery)
+        {
+            _albumOptions = gallery.Albums;
+        }
+    }
 
     // The leaf of the path names the album; a drive root has no leaf, so the whole path is used.
     private static string FolderName(string path)

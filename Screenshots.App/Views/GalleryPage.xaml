@@ -109,6 +109,41 @@
                             Command="{x:Bind ViewModel.ResetFiltersCommand}" />
                     </StackPanel>
 
+                    <!-- The search found nothing. -->
+                    <StackPanel
+                        Padding="0,32"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="12"
+                        Visibility="{x:Bind ViewModel.IsNoResults, Mode=OneWay}">
+                        <FontIcon
+                            HorizontalAlignment="Center"
+                            FontSize="48"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Glyph="&#xE721;" />
+                        <TextBlock
+                            MaxWidth="400"
+                            HorizontalAlignment="Center"
+                            Style="{StaticResource SubtitleTextBlockStyle}"
+                            Text="{x:Bind ViewModel.NoResultsTitle, Mode=OneWay}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <StackPanel HorizontalAlignment="Center" Spacing="4">
+                            <TextBlock
+                                x:Uid="SearchNoResultsTip1"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource BodyTextBlockStyle}" />
+                            <TextBlock
+                                x:Uid="SearchNoResultsTip2"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource BodyTextBlockStyle}" />
+                        </StackPanel>
+                        <Button
+                            x:Uid="SearchNoResultsClear"
+                            HorizontalAlignment="Center"
+                            Command="{x:Bind ViewModel.ClearSearchCommand}" />
+                    </StackPanel>
+
                     <!-- Albums exist but hold no screenshots. -->
                     <TextBlock
                         x:Uid="NoScreenshotsText"

@@ -504,6 +504,27 @@
   <data name="GalleryNoMatchReset.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Reset filters</value>
   </data>
+  <data name="SearchSortRelevance" xml:space="preserve">
+    <value>By relevance</value>
+  </data>
+  <data name="SearchSummaryText" xml:space="preserve">
+    <value>Found: {0} · {1} ms</value>
+  </data>
+  <data name="SearchNoResultsTitleFormat" xml:space="preserve">
+    <value>Nothing found for “{0}”</value>
+  </data>
+  <data name="SearchNoResultsTip1.Text" xml:space="preserve">
+    <value>Check the spelling.</value>
+  </data>
+  <data name="SearchNoResultsTip2.Text" xml:space="preserve">
+    <value>Try fewer words.</value>
+  </data>
+  <data name="SearchNoResultsClear.Content" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
+  <data name="SearchNoResultsClear.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
   <data name="GalleryModelBar.Message" xml:space="preserve">
     <value>To search by text, download the text recognition model.</value>
   </data>

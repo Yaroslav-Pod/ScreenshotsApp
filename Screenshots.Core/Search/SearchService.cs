@@ -42,6 +42,12 @@ public sealed class SearchService
     }
 
     /// <summary>
+    /// True when <paramref name="text"/> has at least one word the search would look for. Text that has none (empty,
+    /// blanks, only symbols) is not a search: <see cref="SearchAsync"/> finds nothing for it.
+    /// </summary>
+    public bool HasWords(string text) => _analyzer.Analyze(text).Stems.Count > 0;
+
+    /// <summary>
     /// Screenshots that contain any word of the request (or a word that starts with it), most query words first, then
     /// newest. A request with no words gives no results.
     /// </summary>

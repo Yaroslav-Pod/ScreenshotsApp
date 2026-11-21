@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Screenshots.App.Services;
 using Screenshots.Core.Library;
 using Screenshots.Core.Pipeline;
+using Screenshots.Core.Search;
 
 namespace Screenshots.App.ViewModels;
 
@@ -23,9 +24,10 @@ public sealed partial class AlbumGridViewModel : ScreenshotListViewModel
         LibraryService library,
         IndexingService indexing,
         ScreenshotDetailService details,
+        SearchService search,
         AlbumsViewModel albums,
         AppSettings settings)
-        : base(library, indexing, details, settings)
+        : base(library, indexing, details, search, settings)
     {
         _albums = albums;
         Query = BuildQuery();
@@ -62,6 +64,7 @@ public sealed partial class AlbumGridViewModel : ScreenshotListViewModel
     [NotifyPropertyChangedFor(nameof(IsInfoPanelVisible))]
     [NotifyPropertyChangedFor(nameof(IsNoMatch))]
     [NotifyPropertyChangedFor(nameof(IsNoScreenshots))]
+    [NotifyPropertyChangedFor(nameof(IsNoResults))]
     public partial bool HasAlbums { get; private set; }
 
     /// <summary>The parts of the chosen folder's path, for the breadcrumb. Replaced as a whole.</summary>
@@ -73,6 +76,9 @@ public sealed partial class AlbumGridViewModel : ScreenshotListViewModel
 
     // The album is what the list is made of, so only the text filter makes an empty list "nothing matches".
     protected override bool IsFiltered(GalleryQuery query) => query.Text != TextFilter.All;
+
+    // With no folder chosen the list is empty; a search must not look in every album instead.
+    protected override bool IsScopeEmpty(GalleryQuery query) => query.FolderId is null;
 
     protected override IReadOnlyList<AlbumOption> InfoAlbums =>
         [.. _albums.AllAlbums.Select(a => new AlbumOption(a.FolderId, a.Name, a.Path))];

@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.Windows.ApplicationModel.Resources;
 using Screenshots.App.Converters;
 using Screenshots.App.Services;
 using Screenshots.App.ViewModels;
@@ -53,6 +54,16 @@ public sealed partial class ScreenshotGrid : UserControl
     private bool _watchingXamlRoot;
     private double _scrollOffset;
     private bool _ignoreSelectionChanges;
+
+    // Where the normal list was scrolled when a search replaced it, and whether the list on screen before a read was a
+    // search, so the position comes back when the search is cleared.
+    private double _preSearchOffset;
+    private bool _listWasSearch;
+
+    // Enter was pressed and the search is still running: the first result gets the focus when its list arrives.
+    private bool _focusFirstResult;
+
+    private readonly ResourceLoader _strings = new();
 
     private ScreenshotListViewModel? _viewModel;
 
@@ -157,6 +168,7 @@ public sealed partial class ScreenshotGrid : UserControl
 
             // The list is replaced as a whole whenever it is read again.
             Tiles.ItemsSource = ViewModel.Items;
+            SearchBox.Text = ViewModel.SearchText;
             SyncChoices();
             ViewModel.PropertyChanged += (_, e) =>
             {
@@ -168,7 +180,16 @@ public sealed partial class ScreenshotGrid : UserControl
                     case nameof(ScreenshotListViewModel.FilterIndex):
                     case nameof(ScreenshotListViewModel.SortIndex):
                     case nameof(ScreenshotListViewModel.DirectionIndex):
+                    case nameof(ScreenshotListViewModel.IsSearchShown):
                         SyncChoices();
+                        break;
+                    case nameof(ScreenshotListViewModel.SearchText):
+                        // Cleared by the view model (Clear search): the box follows.
+                        if (SearchBox.Text != ViewModel.SearchText)
+                        {
+                            SearchBox.Text = ViewModel.SearchText;
+                        }
+
                         break;
                     case nameof(ScreenshotListViewModel.IsInfoOpen):
                         // The grid got wider or narrower: the layout is asked for the rows again once it is still.
@@ -250,8 +271,66 @@ public sealed partial class ScreenshotGrid : UserControl
             directions[i].IsChecked = i == ViewModel.DirectionIndex;
         }
 
+        // Search results are ranked, so the sort does not apply: the button is off and says so. The choice itself is kept.
         FilterText.Text = filters[ViewModel.FilterIndex].Text;
-        SortText.Text = sorts[ViewModel.SortIndex].Text;
+        SortButton.IsEnabled = !ViewModel.IsSearchShown;
+        SortText.Text = ViewModel.IsSearchShown ? _strings.GetString("SearchSortRelevance") : sorts[ViewModel.SortIndex].Text;
+    }
+
+    // The box's text goes to the view model, which waits for a pause in the typing. The text is compared with the view
+    // model's rather than the Reason: a change the view model made itself comes back here and must not go round again.
+    private void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        if (_viewModel is not null && sender.Text != ViewModel.SearchText)
+        {
+            ViewModel.SearchText = sender.Text;
+        }
+    }
+
+    // Enter (or the Find icon): search now, and move on to the first result once it is on screen.
+    private void SearchBox_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    {
+        if (sender.Text != ViewModel.SearchText)
+        {
+            ViewModel.SearchText = sender.Text;
+        }
+
+        if (ViewModel.SubmitSearch())
+        {
+            _focusFirstResult = true;
+        }
+        else
+        {
+            FocusFirstResult();
+        }
+    }
+
+    // Esc in a box with text clears it, which brings the normal grid back. The focus stays in the box.
+    private void SearchBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == Windows.System.VirtualKey.Escape && SearchBox.Text.Length > 0)
+        {
+            ViewModel.SearchText = string.Empty;
+            e.Handled = true;
+        }
+    }
+
+    private void FocusSearch_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = SearchBox.Focus(FocusState.Keyboard);
+    }
+
+    // Selects the first tile and gives it the keyboard focus (the focus is retried until the tile exists).
+    private void FocusFirstResult()
+    {
+        if (ViewModel.Items.Count == 0)
+        {
+            return;
+        }
+
+        ViewModel.SelectedId = ViewModel.Items[0].Id;
+        Tiles.Select(0);
+        FocusTile();
     }
 
     private void Filter_Click(object sender, RoutedEventArgs e) =>
@@ -474,7 +553,8 @@ public sealed partial class ScreenshotGrid : UserControl
         SetScrolling(true);
         _scrollIdleTimer.Start();
 
-        if (ViewModel.Items.Count == 0 || !Tiles.TryGetItemIndex(0, 0, out var index))
+        // The chip names date or size groups, which mean nothing in a list ranked by match.
+        if (ViewModel.IsSearchShown || ViewModel.Items.Count == 0 || !Tiles.TryGetItemIndex(0, 0, out var index))
         {
             return;
         }
@@ -510,6 +590,7 @@ public sealed partial class ScreenshotGrid : UserControl
     {
         _ignoreSelectionChanges = true;
         _scrollOffset = Tiles.ScrollView?.VerticalOffset ?? 0;
+        _listWasSearch = ViewModel.IsSearchShown;
     }
 
     private void RestoreView()
@@ -524,10 +605,23 @@ public sealed partial class ScreenshotGrid : UserControl
             Tiles.DeselectAll();
         }
 
-        // A list of something else (another album) starts at the top.
-        if (ViewModel.ConsumeScrollReset())
+        // A list of something else (another album, a new query) starts at the top.
+        var reset = ViewModel.ConsumeScrollReset();
+        if (reset)
         {
             _scrollOffset = 0;
+        }
+
+        // A search takes the grid at the top and remembers where the normal list was; clearing it goes back there.
+        var isSearch = ViewModel.IsSearchShown;
+        if (isSearch && !_listWasSearch)
+        {
+            _preSearchOffset = _scrollOffset;
+            _scrollOffset = 0;
+        }
+        else if (!isSearch && _listWasSearch && !reset)
+        {
+            _scrollOffset = _preSearchOffset;
         }
 
         // The grid has not measured the new list yet, so the offset is applied after the next layout pass.
@@ -536,6 +630,13 @@ public sealed partial class ScreenshotGrid : UserControl
             Tiles.ScrollView?.ScrollTo(0, _scrollOffset, new ScrollingScrollOptions(ScrollingAnimationMode.Disabled));
             _ignoreSelectionChanges = false;
         });
+
+        // Enter in the search box asked for the first result once this list is on screen.
+        if (_focusFirstResult)
+        {
+            _focusFirstResult = false;
+            FocusFirstResult();
+        }
     }
 
     // The app is closing: no timer may fire into the tree that is about to go.

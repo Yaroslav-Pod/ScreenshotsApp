@@ -325,6 +325,41 @@
                                 Command="{x:Bind GridViewModel.ResetFiltersCommand}" />
                         </StackPanel>
 
+                        <!-- The search found nothing. Same state as the gallery's. -->
+                        <StackPanel
+                            Padding="0,32"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="12"
+                            Visibility="{x:Bind GridViewModel.IsNoResults, Mode=OneWay}">
+                            <FontIcon
+                                HorizontalAlignment="Center"
+                                FontSize="48"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xE721;" />
+                            <TextBlock
+                                MaxWidth="400"
+                                HorizontalAlignment="Center"
+                                Style="{StaticResource SubtitleTextBlockStyle}"
+                                Text="{x:Bind GridViewModel.NoResultsTitle, Mode=OneWay}"
+                                TextAlignment="Center"
+                                TextWrapping="Wrap" />
+                            <StackPanel HorizontalAlignment="Center" Spacing="4">
+                                <TextBlock
+                                    x:Uid="SearchNoResultsTip1"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource BodyTextBlockStyle}" />
+                                <TextBlock
+                                    x:Uid="SearchNoResultsTip2"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource BodyTextBlockStyle}" />
+                            </StackPanel>
+                            <Button
+                                x:Uid="SearchNoResultsClear"
+                                HorizontalAlignment="Center"
+                                Command="{x:Bind GridViewModel.ClearSearchCommand}" />
+                        </StackPanel>
+
                         <!-- The album or the folder holds no screenshots. -->
                         <TextBlock
                             x:Uid="AlbumEmptyText"

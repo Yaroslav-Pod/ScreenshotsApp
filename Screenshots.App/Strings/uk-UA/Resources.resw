@@ -504,6 +504,27 @@
   <data name="GalleryNoMatchReset.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Скинути фільтри</value>
   </data>
+  <data name="SearchSortRelevance" xml:space="preserve">
+    <value>За збігом</value>
+  </data>
+  <data name="SearchSummaryText" xml:space="preserve">
+    <value>Знайдено: {0} · {1} мс</value>
+  </data>
+  <data name="SearchNoResultsTitleFormat" xml:space="preserve">
+    <value>Нічого не знайдено за запитом «{0}»</value>
+  </data>
+  <data name="SearchNoResultsTip1.Text" xml:space="preserve">
+    <value>Перевірте правопис.</value>
+  </data>
+  <data name="SearchNoResultsTip2.Text" xml:space="preserve">
+    <value>Спробуйте менше слів.</value>
+  </data>
+  <data name="SearchNoResultsClear.Content" xml:space="preserve">
+    <value>Очистити пошук</value>
+  </data>
+  <data name="SearchNoResultsClear.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Очистити пошук</value>
+  </data>
   <data name="GalleryModelBar.Message" xml:space="preserve">
     <value>Щоб шукати за текстом, завантажте модель розпізнавання тексту.</value>
   </data>
