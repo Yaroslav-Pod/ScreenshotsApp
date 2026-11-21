@@ -83,6 +83,9 @@ namespace Screenshots.App
         protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
             _window = Services.GetRequiredService<MainWindow>();
+
+            // Before anything awaits, so a close during start-up is also seen.
+            _window.AppWindow.Closing += OnWindowClosing;
             _window.Activate();
 
             try
@@ -95,6 +98,12 @@ namespace Screenshots.App
                 // Last line of defence at the app boundary: tell the user instead of crashing on start.
                 // The shell stays empty: no page is shown and nothing is read from the database.
                 await ShowDatabaseErrorAsync(ex);
+                return;
+            }
+
+            // The window may have been closed while the database was migrated: then there is nothing to start.
+            if (AppLifetime.IsShuttingDown)
+            {
                 return;
             }
 
@@ -111,13 +120,69 @@ namespace Screenshots.App
                 indexing.Start();
             }
 
+            if (AppLifetime.IsShuttingDown)
+            {
+                return;
+            }
+
             _window.NavigateToGallery();
 
-            // Scans every album in the background, then keeps watching the folders until the window closes.
+            // Scans every album in the background, then keeps watching the folders until the window is closed.
             // It never throws; a failure is kept in its LastError.
-            var watcher = Services.GetRequiredService<FolderWatcher>();
-            _window.Closed += (_, _) => _ = watcher.StopAsync();
-            _ = watcher.StartAsync();
+            _ = Services.GetRequiredService<FolderWatcher>().StartAsync();
+        }
+
+        // How long a close waits for the background work to stop before the window closes anyway.
+        private static readonly TimeSpan ShutdownLimit = TimeSpan.FromSeconds(3);
+
+        // True once the first close request has started the shutdown; the window then ignores further requests.
+        private bool _shutdownStarted;
+
+        // True once the shutdown is over: the second Closing, raised by Close() below, goes through.
+        private bool _closeConfirmed;
+
+        /// <summary>
+        /// The first close request does not close the window: it hides it at once, quiets the UI (<see cref="AppLifetime.Begin"/>),
+        /// stops the indexing loop and the folder watcher off the UI thread, waits at most <see cref="ShutdownLimit"/>, and
+        /// then closes the window for real. Everything that could touch XAML is quiet before XAML is torn down.
+        /// </summary>
+        private async void OnWindowClosing(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
+        {
+            if (_closeConfirmed)
+            {
+                return;
+            }
+
+            args.Cancel = true;
+            if (_shutdownStarted)
+            {
+                return;
+            }
+
+            _shutdownStarted = true;
+            sender.Hide();
+            AppLifetime.Begin();
+
+            try
+            {
+                var indexing = Services.GetRequiredService<IndexingService>();
+                var watcher = Services.GetRequiredService<FolderWatcher>();
+
+                // Task.Run keeps even the synchronous start of both calls off the UI thread; the await does not block it.
+                await Task.Run(async () =>
+                {
+                    await indexing.ShutDownAsync();
+                    await watcher.StopAsync();
+                }).WaitAsync(ShutdownLimit);
+            }
+            catch (Exception)
+            {
+                // A timeout, or a stop that failed: either way the window closes now. Whatever is still running ends
+                // with the process, and its database writes are transactions.
+            }
+
+            _closeConfirmed = true;
+            _window?.Close();
         }
 
         private async Task ShowDatabaseErrorAsync(Exception error)

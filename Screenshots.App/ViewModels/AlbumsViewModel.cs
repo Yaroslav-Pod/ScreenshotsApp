@@ -104,7 +104,24 @@ public sealed partial class AlbumsViewModel : ObservableObject
 
         // The one source of "the library changed" for the UI: this view model's own commands raise it, and so does
         // the watcher (a scan that found files come, change or go on its own).
-        watcher.LibraryChanged += (_, _) => _uiContext?.Post(_ => OnWatcherChanged(), null);
+        _watcher = watcher;
+        watcher.LibraryChanged += OnWatcherEvent;
+        AppLifetime.ShuttingDown += OnShuttingDown;
+    }
+
+    private readonly FolderWatcher _watcher;
+
+    // Raised on a background thread.
+    private void OnWatcherEvent(object? sender, LibraryChangedEventArgs e) =>
+        AppLifetime.Post(_uiContext, OnWatcherChanged);
+
+    // The app is closing: stop hearing the watcher, and drop the listeners of LibraryChanged (the gallery, the album grid
+    // and Detail), so a command that is still finishing cannot start a reload of the lists.
+    private void OnShuttingDown(object? sender, EventArgs e)
+    {
+        AppLifetime.ShuttingDown -= OnShuttingDown;
+        _watcher.LibraryChanged -= OnWatcherEvent;
+        LibraryChanged = null;
     }
 
     private readonly SynchronizationContext? _uiContext = SynchronizationContext.Current;

@@ -52,6 +52,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         ];
         ThemeIndex = (int)settings.Theme;
 
+        // The window can close while the page is shown; Detach also cancels a refresh that is waiting.
+        AppLifetime.ShuttingDown += (_, _) => Detach();
+
         var version = Package.Current.Id.Version;
         FooterText = string.Format(
             CultureInfo.CurrentCulture,
@@ -131,14 +134,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     // Raised on a background thread.
     private void OnStatusChanged(object? sender, IndexingStatus status)
     {
-        if (_uiContext is null)
-        {
-            RequestRefresh();
-        }
-        else
-        {
-            _uiContext.Post(_ => RequestRefresh(), null);
-        }
+        AppLifetime.Post(_uiContext, RequestRefresh);
     }
 
     // UI thread. A read starts at once unless one ran less than RefreshInterval ago; then it waits for that time to

@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.ApplicationModel.Resources;
+using Screenshots.App.Services;
 using Screenshots.Core.Library;
 using Screenshots.Core.Pipeline;
 using Windows.ApplicationModel.DataTransfer;
@@ -50,6 +51,16 @@ public sealed partial class InfoPanelViewModel : ObservableObject
         _indexing = indexing;
         _sizeFormats = sizeFormats;
         _albums = albums;
+        AppLifetime.ShuttingDown += OnShuttingDown;
+    }
+
+    // The app is closing: stop listening to the background work and give up a read that waits.
+    private void OnShuttingDown(object? sender, EventArgs e)
+    {
+        AppLifetime.ShuttingDown -= OnShuttingDown;
+        _indexing.StatusChanged -= OnIndexingStatusChanged;
+        _subscribed = false;
+        _loadCancellation?.Cancel();
     }
 
     /// <summary>True when a screenshot is selected.</summary>
@@ -317,7 +328,7 @@ public sealed partial class InfoPanelViewModel : ObservableObject
     // The subscription exists only while the panel is open and something is selected.
     private void UpdateSubscription()
     {
-        var wanted = _isOpen && _selectedId is not null;
+        var wanted = _isOpen && _selectedId is not null && !AppLifetime.IsShuttingDown;
         if (wanted == _subscribed)
         {
             return;
@@ -342,14 +353,7 @@ public sealed partial class InfoPanelViewModel : ObservableObject
             return;
         }
 
-        if (_uiContext is null)
-        {
-            ReloadAfterBackgroundWork(id);
-        }
-        else
-        {
-            _uiContext.Post(_ => ReloadAfterBackgroundWork(id), null);
-        }
+        AppLifetime.Post(_uiContext, () => ReloadAfterBackgroundWork(id));
     }
 
     // On the UI thread. A post made before the panel closed or the selection moved can still arrive: it is checked again.
@@ -381,6 +385,9 @@ public sealed partial class InfoPanelViewModel : ObservableObject
         }
 
         await Task.Delay(TimeSpan.FromSeconds(2));
-        CopyNote = string.Empty;
+        if (!AppLifetime.IsShuttingDown)
+        {
+            CopyNote = string.Empty;
+        }
     }
 }

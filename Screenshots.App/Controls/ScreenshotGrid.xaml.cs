@@ -75,24 +75,53 @@ public sealed partial class ScreenshotGrid : UserControl
         _reflowTimer = DispatcherQueue.CreateTimer();
         _reflowTimer.Interval = ReflowDelay;
         _reflowTimer.IsRepeating = false;
-        _reflowTimer.Tick += (_, _) => Reflow();
+
+        // A timer's Tick is a callback queued on the UI thread, so each one drops out once the app is closing (a finishing
+        // read can still start a timer after OnShuttingDown stopped them).
+        _reflowTimer.Tick += (_, _) =>
+        {
+            if (!AppLifetime.IsShuttingDown)
+            {
+                Reflow();
+            }
+        };
 
         _chipTimer = DispatcherQueue.CreateTimer();
         _chipTimer.Interval = ChipDelay;
         _chipTimer.IsRepeating = false;
-        _chipTimer.Tick += (_, _) => ScrollChip.Opacity = 0;
+        _chipTimer.Tick += (_, _) =>
+        {
+            if (!AppLifetime.IsShuttingDown)
+            {
+                ScrollChip.Opacity = 0;
+            }
+        };
 
         // After Back the focus is put on a tile and checked a few times: the frame and the page transition can move it
         // away once more after the first attempt.
         _focusTimer = DispatcherQueue.CreateTimer();
         _focusTimer.Interval = TimeSpan.FromMilliseconds(50);
         _focusTimer.IsRepeating = true;
-        _focusTimer.Tick += (_, _) => FocusTick();
+        _focusTimer.Tick += (_, _) =>
+        {
+            if (!AppLifetime.IsShuttingDown)
+            {
+                FocusTick();
+            }
+        };
 
         _scrollIdleTimer = DispatcherQueue.CreateTimer();
         _scrollIdleTimer.Interval = ScrollIdleDelay;
         _scrollIdleTimer.IsRepeating = false;
-        _scrollIdleTimer.Tick += (_, _) => SetScrolling(false);
+        _scrollIdleTimer.Tick += (_, _) =>
+        {
+            if (!AppLifetime.IsShuttingDown)
+            {
+                SetScrolling(false);
+            }
+        };
+
+        AppLifetime.ShuttingDown += OnShuttingDown;
 
         // The scroll viewer is part of the grid's template, so it exists once the grid is loaded.
         Tiles.Loaded += (_, _) =>
@@ -502,11 +531,21 @@ public sealed partial class ScreenshotGrid : UserControl
         }
 
         // The grid has not measured the new list yet, so the offset is applied after the next layout pass.
-        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        AppLifetime.Enqueue(DispatcherQueue, DispatcherQueuePriority.Low, () =>
         {
             Tiles.ScrollView?.ScrollTo(0, _scrollOffset, new ScrollingScrollOptions(ScrollingAnimationMode.Disabled));
             _ignoreSelectionChanges = false;
         });
+    }
+
+    // The app is closing: no timer may fire into the tree that is about to go.
+    private void OnShuttingDown(object? sender, EventArgs e)
+    {
+        AppLifetime.ShuttingDown -= OnShuttingDown;
+        _reflowTimer.Stop();
+        _chipTimer.Stop();
+        _scrollIdleTimer.Stop();
+        _focusTimer.Stop();
     }
 
     private void Tiles_SelectionChanged(ItemsView sender, ItemsViewSelectionChangedEventArgs args)
@@ -612,7 +651,7 @@ public sealed partial class ScreenshotGrid : UserControl
         Tiles.Select(index);
 
         // After the layout pass of the page that is coming back, when the elements are in the tree again.
-        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        AppLifetime.Enqueue(DispatcherQueue, DispatcherQueuePriority.Low, () =>
         {
             if (Tiles.ScrollView?.Content is ItemsRepeater repeater
                 && repeater.TryGetElement(index) is FrameworkElement { IsLoaded: true } element)

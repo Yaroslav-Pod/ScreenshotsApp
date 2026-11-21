@@ -59,18 +59,19 @@ public sealed partial class IndexingStatusViewModel : ObservableObject
         ToggleLabel = _strings.GetString("StatusPauseLabel");
         ToggleText = _strings.GetString("SettingsPauseButton");
 
-        indexing.StatusChanged += (_, status) =>
-        {
-            // Raised on the background thread; the properties belong to the UI thread.
-            if (_uiContext is null)
-            {
-                Apply(status);
-            }
-            else
-            {
-                _uiContext.Post(_ => Apply(status), null);
-            }
-        };
+        indexing.StatusChanged += OnStatusChanged;
+        AppLifetime.ShuttingDown += OnShuttingDown;
+    }
+
+    // Raised on the background thread; the properties belong to the UI thread.
+    private void OnStatusChanged(object? sender, IndexingStatus status) =>
+        AppLifetime.Post(_uiContext, () => Apply(status));
+
+    // The app is closing: the status bar is part of the window, so it must not be updated any more.
+    private void OnShuttingDown(object? sender, System.EventArgs e)
+    {
+        AppLifetime.ShuttingDown -= OnShuttingDown;
+        _indexing.StatusChanged -= OnStatusChanged;
     }
 
     /// <summary>Pauses the background work, or continues it when it is paused. The choice is kept for the next start.</summary>

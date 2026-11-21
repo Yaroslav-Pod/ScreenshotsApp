@@ -244,6 +244,7 @@ public sealed partial class DetailViewModel : ObservableObject
 
         _indexing.StatusChanged += OnIndexingStatusChanged;
         _albumsViewModel.LibraryChanged += OnLibraryChanged;
+        AppLifetime.ShuttingDown += OnShuttingDown;
 
         RebuildStrip();
         Show(delayPicture: false);
@@ -256,13 +257,23 @@ public sealed partial class DetailViewModel : ObservableObject
     /// </summary>
     public void Detach()
     {
-        _detached = true;
-        _indexing.StatusChanged -= OnIndexingStatusChanged;
-        _albumsViewModel.LibraryChanged -= OnLibraryChanged;
+        StopFollowing();
 
         _request?.Viewed(_cursor.Current);
         _request = null;
     }
+
+    private void StopFollowing()
+    {
+        _detached = true;
+        _indexing.StatusChanged -= OnIndexingStatusChanged;
+        _albumsViewModel.LibraryChanged -= OnLibraryChanged;
+        AppLifetime.ShuttingDown -= OnShuttingDown;
+    }
+
+    // The app is closing while the page is shown: stop following, but do not tell the list which screenshot was seen
+    // (that would move the grid's selection while the window goes away).
+    private void OnShuttingDown(object? sender, EventArgs e) => StopFollowing();
 
     /// <summary>Shows the screenshot at this place of <see cref="Strip"/>; called by the page when a filmstrip tile is chosen.</summary>
     public void GoTo(int index)
@@ -430,14 +441,7 @@ public sealed partial class DetailViewModel : ObservableObject
             return;
         }
 
-        if (_uiContext is null)
-        {
-            ReloadAfterBackgroundWork();
-        }
-        else
-        {
-            _uiContext.Post(_ => ReloadAfterBackgroundWork(), null);
-        }
+        AppLifetime.Post(_uiContext, ReloadAfterBackgroundWork);
     }
 
     private void ReloadAfterBackgroundWork()

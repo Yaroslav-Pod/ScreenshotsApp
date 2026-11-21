@@ -87,6 +87,9 @@ public sealed partial class ModelViewModel : ObservableObject
     {
         _store = store;
         _filePicker = filePicker;
+
+        // A download in progress is given up when the app closes; the store removes its partial file.
+        AppLifetime.ShuttingDown += (_, _) => _download?.Cancel();
     }
 
     private bool CanStart() => !IsBusy;

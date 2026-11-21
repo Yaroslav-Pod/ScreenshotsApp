@@ -20,6 +20,9 @@ public sealed class IndexingService
     private bool _startedAgain;
     private bool _paused;
 
+    // Set once by ShutDownAsync and never cleared. Read without the gate by Raise, so it is volatile.
+    private volatile bool _shutDown;
+
     internal IndexingService(StageRunner runner, StageRepository queue)
     {
         _runner = runner;
@@ -46,13 +49,14 @@ public sealed class IndexingService
 
     /// <summary>
     /// Makes sure the queue is being worked through. Call it after a scan or at app start; calling it
-    /// while the loop runs makes the loop look at the queue again before it stops. While paused it does nothing.
+    /// while the loop runs makes the loop look at the queue again before it stops. While paused, or after
+    /// <see cref="ShutDownAsync"/>, it does nothing.
     /// </summary>
     public void Start()
     {
         lock (_gate)
         {
-            if (_paused)
+            if (_paused || _shutDown)
             {
                 return;
             }
@@ -133,6 +137,26 @@ public sealed class IndexingService
     }
 
     /// <summary>
+    /// Ends the service for good, for when the app closes: cancels the running stage (its screenshot goes back to
+    /// Pending, no attempt counted), waits until the loop has ended, and from then on <see cref="Start"/>,
+    /// <see cref="Resume"/> and <see cref="RetryFailedAsync"/> do nothing. It raises no <see cref="StatusChanged"/> from
+    /// the moment it is called, so a listener that is already gone is never called by the loop's last status.
+    /// Safe to call twice and when idle. It never blocks the calling thread.
+    /// </summary>
+    public async Task ShutDownAsync()
+    {
+        Task loop;
+        lock (_gate)
+        {
+            _shutDown = true;
+            _cancellation?.Cancel();
+            loop = _loop;
+        }
+
+        await loop;
+    }
+
+    /// <summary>
     /// Pauses: the screenshot in progress is cancelled and goes back to Pending, and nothing runs
     /// until <see cref="Resume"/>. Raises a status with <see cref="IndexingStatus.IsPaused"/> set,
     /// also when the loop was idle. Safe to call when already paused.
@@ -152,7 +176,7 @@ public sealed class IndexingService
         await loop;
 
         // A running loop reports its own end; an idle one has nobody to tell the listeners.
-        if (!loopWasRunning)
+        if (!loopWasRunning && !_shutDown)
         {
             Raise(await FinalStatusAsync(error: null));
         }
@@ -169,6 +193,11 @@ public sealed class IndexingService
     /// </summary>
     public async Task<int> RetryFailedAsync(CancellationToken cancellationToken = default)
     {
+        if (_shutDown)
+        {
+            return 0;
+        }
+
         var screenshots = await _runner.ResetFailedAsync(cancellationToken);
         Start();
         return screenshots;
@@ -262,5 +291,11 @@ public sealed class IndexingService
         }
     }
 
-    private void Raise(IndexingStatus status) => StatusChanged?.Invoke(this, status);
+    private void Raise(IndexingStatus status)
+    {
+        if (!_shutDown)
+        {
+            StatusChanged?.Invoke(this, status);
+        }
+    }
 }

@@ -2,6 +2,7 @@ using System;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Screenshots.App.Services;
 using Screenshots.App.ViewModels;
 
 namespace Screenshots.App.Views;
@@ -89,7 +90,7 @@ public sealed partial class DetailPage
     // the row has been measured the ScrollView has no room to scroll in. The extent is worked out from the tile width
     // instead of read, so it is right before the tiles that are far away have been measured.
     private void ScrollStripToCurrent() =>
-        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        AppLifetime.Enqueue(DispatcherQueue, DispatcherQueuePriority.Low, () =>
         {
             var index = ViewModel.Index;
             if (index < 0 || Filmstrip.ScrollView is not { } scroll || Filmstrip.ActualWidth <= 0)

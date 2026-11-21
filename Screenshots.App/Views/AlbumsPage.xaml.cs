@@ -89,6 +89,10 @@ public sealed partial class AlbumsPage : Page
         // The page is cached for the whole run, so one subscription is enough.
         services.GetRequiredService<MainWindow>().AlbumsRailReselected += (_, _) => SetClosed(!_closed);
 
+        // The window is closing: a slide that is running stops rendering every frame. The column is left as it is; the
+        // width is only saved when a drag or a toggle ends, so nothing is written here.
+        AppLifetime.ShuttingDown += (_, _) => StopSlide();
+
         TileGrid.ViewModel = GridViewModel;
         TileGrid.SearchPlaceholder = _strings.GetString("AlbumGridSearchPlaceholder");
         TileGrid.Title = ViewModel.SelectedName;
@@ -122,7 +126,7 @@ public sealed partial class AlbumsPage : Page
 
         // This runs before the page's Loaded; FlushTree does nothing until the page is loaded, and Loaded calls it again.
         _active = true;
-        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, FlushTree);
+        AppLifetime.Enqueue(DispatcherQueue, DispatcherQueuePriority.Low, FlushTree);
 
         // The albums may have changed since the page was last shown (added from the gallery's first-run button).
         ViewModel.LoadAlbumsCommand.Execute(null);
@@ -193,7 +197,7 @@ public sealed partial class AlbumsPage : Page
             _syncingTree = false;
         }
 
-        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, FlushSelection);
+        AppLifetime.Enqueue(DispatcherQueue, DispatcherQueuePriority.Low, FlushSelection);
     }
 
     // The tree shows the selected node when it is in the list (the name filter may hide it, and while a filter is

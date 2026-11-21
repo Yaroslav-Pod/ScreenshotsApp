@@ -56,7 +56,18 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
             _strings.GetString("FileSizeMegabytes"));
         Info = new InfoPanelViewModel(details, indexing, _sizeFormats, () => InfoAlbums) { IsOpen = settings.InfoPanelOpen };
 
+        _indexing = indexing;
         indexing.StatusChanged += OnIndexingStatusChanged;
+        AppLifetime.ShuttingDown += OnShuttingDown;
+    }
+
+    private readonly IndexingService _indexing;
+
+    // The app is closing: stop hearing the background work, so no tile is updated from now on.
+    private void OnShuttingDown(object? sender, EventArgs e)
+    {
+        AppLifetime.ShuttingDown -= OnShuttingDown;
+        _indexing.StatusChanged -= OnIndexingStatusChanged;
     }
 
     protected LibraryService Library { get; }
@@ -458,14 +469,7 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
             return;
         }
 
-        if (_uiContext is null)
-        {
-            OnScreenshotProcessed(id);
-        }
-        else
-        {
-            _uiContext.Post(_ => OnScreenshotProcessed(id), null);
-        }
+        AppLifetime.Post(_uiContext, () => OnScreenshotProcessed(id));
     }
 
     private void OnScreenshotProcessed(long id)
