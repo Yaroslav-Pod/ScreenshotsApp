@@ -54,6 +54,30 @@ internal sealed class StageRunner
         return (total, remaining);
     }
 
+    /// <summary>Progress of every registered stage, in registration order. An unavailable stage is reported as such.</summary>
+    public async Task<ProcessingProgress> GetStageProgressAsync(CancellationToken cancellationToken)
+    {
+        var total = await _queue.CountImagesAsync(cancellationToken);
+        var stages = new List<StageProgress>(_stages.Count);
+        foreach (var stage in _stages)
+        {
+            if (!stage.IsAvailable)
+            {
+                stages.Add(new StageProgress(stage.Name, 0, 0, total, IsAvailable: false));
+                continue;
+            }
+
+            var (done, failed) = await _queue.CountStageAsync(new StagePlan(stage.Name, stage.Version), MaxAttempts, cancellationToken);
+            stages.Add(new StageProgress(stage.Name, done, failed, total, IsAvailable: true));
+        }
+
+        return new ProcessingProgress(stages, await _queue.CountFailedScreenshotsAsync(MaxAttempts, cancellationToken));
+    }
+
+    /// <summary>Puts every screenshot that gave up back in the queue with its attempts reset. Returns how many.</summary>
+    public Task<int> ResetFailedAsync(CancellationToken cancellationToken) =>
+        _queue.ResetFailedAsync(MaxAttempts, cancellationToken);
+
     // Read each time: a stage may become available while the app runs.
     private List<StagePlan> AvailablePlans() =>
         [.. _stages.Where(s => s.IsAvailable).Select(s => new StagePlan(s.Name, s.Version))];

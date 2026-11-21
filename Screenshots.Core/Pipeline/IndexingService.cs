@@ -158,6 +158,22 @@ public sealed class IndexingService
         }
     }
 
+    /// <summary>Counts per stage (done, failed, available) and the screenshots with errors, read from the database.</summary>
+    public Task<ProcessingProgress> GetProgressAsync(CancellationToken cancellationToken = default) =>
+        _runner.GetStageProgressAsync(cancellationToken);
+
+    /// <summary>
+    /// Puts the screenshots that gave up (a stage failed with every attempt used) back in the queue with their
+    /// attempts reset, then calls <see cref="Start"/>. While paused it only resets; the work runs after
+    /// <see cref="Resume"/>. Returns how many screenshots were put back.
+    /// </summary>
+    public async Task<int> RetryFailedAsync(CancellationToken cancellationToken = default)
+    {
+        var screenshots = await _runner.ResetFailedAsync(cancellationToken);
+        Start();
+        return screenshots;
+    }
+
     /// <summary>Ends a pause and works through the queue again.</summary>
     public void Resume()
     {

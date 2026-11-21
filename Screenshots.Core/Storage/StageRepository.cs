@@ -84,6 +84,84 @@ internal sealed class StageRepository
             cancellationToken: cancellationToken));
     }
 
+    /// <summary>
+    /// For one stage: how many screenshots are done (a Done row at the stage's version or newer) and how many failed
+    /// for good (a Failed row at that version or newer with every attempt used). These are the two settled cases of
+    /// <see cref="BuildNeedsWork"/>, so done + failed + the screenshots with work left in this stage is every screenshot.
+    /// </summary>
+    public async Task<(int Done, int Failed)> CountStageAsync(
+        StagePlan stage,
+        int maxAttempts,
+        CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.OpenRead();
+        var counts = await connection.QuerySingleAsync<(long Done, long Failed)>(new CommandDefinition(
+            """
+            SELECT
+                COALESCE(SUM(CASE WHEN status = @done THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN status = @failed AND attempts >= @maxAttempts THEN 1 ELSE 0 END), 0)
+            FROM image_stage
+            WHERE stage = @stage AND version >= @version
+            """,
+            new
+            {
+                stage = stage.Name,
+                version = stage.Version,
+                maxAttempts,
+                done = (int)StageState.Done,
+                failed = (int)StageState.Failed,
+            },
+            cancellationToken: cancellationToken));
+        return ((int)counts.Done, (int)counts.Failed);
+    }
+
+    /// <summary>How many screenshots have a stage that failed with every attempt used (the gallery's "With errors").</summary>
+    public async Task<int> CountFailedScreenshotsAsync(int maxAttempts, CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.OpenRead();
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            $"SELECT COUNT(*) FROM images i WHERE {ImageRepository.AttemptsUsedUp}",
+            new { failed = (int)StageState.Failed, maxAttempts },
+            cancellationToken: cancellationToken));
+    }
+
+    /// <summary>
+    /// Puts every Failed row that used all its attempts back to Pending with the attempts at zero, so the loop takes
+    /// it again. Returns how many screenshots had such a row. Done rows and rows with attempts left are not touched.
+    /// </summary>
+    public async Task<int> ResetFailedAsync(int maxAttempts, CancellationToken cancellationToken = default)
+    {
+        var screenshots = 0;
+        await _db.WriteAsync(
+            async (connection, transaction) =>
+            {
+                var parameters = new
+                {
+                    failed = (int)StageState.Failed,
+                    pending = (int)StageState.Pending,
+                    maxAttempts,
+                    now = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                };
+
+                screenshots = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                    "SELECT COUNT(DISTINCT image_id) FROM image_stage WHERE status = @failed AND attempts >= @maxAttempts",
+                    parameters,
+                    transaction,
+                    cancellationToken: cancellationToken));
+                await connection.ExecuteAsync(new CommandDefinition(
+                    """
+                    UPDATE image_stage
+                    SET status = @pending, attempts = 0, last_error = NULL, updated_at = @now
+                    WHERE status = @failed AND attempts >= @maxAttempts
+                    """,
+                    parameters,
+                    transaction,
+                    cancellationToken: cancellationToken));
+            },
+            cancellationToken);
+        return screenshots;
+    }
+
     /// <summary>The queue rows of one screenshot, by stage name.</summary>
     public async Task<IReadOnlyDictionary<string, StageRow>> GetRowsAsync(long imageId, CancellationToken cancellationToken = default)
     {

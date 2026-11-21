@@ -78,7 +78,8 @@ internal sealed class ImageRepository
         "NOT EXISTS (SELECT 1 FROM ocr_lines l WHERE l.image_id = i.id) " +
         "AND EXISTS (SELECT 1 FROM image_stage s WHERE s.image_id = i.id AND s.stage = @ocrStage AND s.status = @done)";
 
-    private const string AttemptsUsedUp =
+    // Shared with StageRepository, so the Settings count of screenshots with errors and this filter are one rule.
+    internal const string AttemptsUsedUp =
         "EXISTS (SELECT 1 FROM image_stage s WHERE s.image_id = i.id AND s.status = @failed AND s.attempts >= @maxAttempts)";
 
     // The sort keys as SQL on the alias "i", picked by the enum like the filters above. Every integer key sorts as a
