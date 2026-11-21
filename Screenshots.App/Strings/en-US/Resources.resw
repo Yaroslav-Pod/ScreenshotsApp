@@ -186,14 +186,86 @@
   <data name="FileSizeMegabytes" xml:space="preserve">
     <value>{0:0.#} MB</value>
   </data>
-  <data name="ModelCardTitle.Text" xml:space="preserve">
-    <value>Text recognition model</value>
+  <data name="SettingsOcrTitle.Text" xml:space="preserve">
+    <value>Text recognition (OCR)</value>
   </data>
-  <data name="ModelMissingText.Text" xml:space="preserve">
-    <value>Reading the text in screenshots needs a model file (about 8 MB, downloaded once). Everything else works without it.</value>
+  <data name="ModelName.Text" xml:space="preserve">
+    <value>PaddleOCR PP-OCRv5 model</value>
   </data>
-  <data name="ModelInstalledText.Text" xml:space="preserve">
-    <value>Text recognition model installed</value>
+  <data name="ModelStatusInstalled" xml:space="preserve">
+    <value>Installed</value>
+  </data>
+  <data name="ModelStatusMissing" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="ModelStatusDownloading" xml:space="preserve">
+    <value>Downloading {0}</value>
+  </data>
+  <data name="SettingsProcessingTitle.Text" xml:space="preserve">
+    <value>Background processing</value>
+  </data>
+  <data name="StageName_metadata" xml:space="preserve">
+    <value>Metadata</value>
+  </data>
+  <data name="StageName_thumbnail" xml:space="preserve">
+    <value>Thumbnails</value>
+  </data>
+  <data name="StageName_ocr" xml:space="preserve">
+    <value>Text recognition</value>
+  </data>
+  <data name="StageProgressText" xml:space="preserve">
+    <value>{0:N0} / {1:N0}</value>
+  </data>
+  <data name="StageUnavailableText" xml:space="preserve">
+    <value>Needs the model</value>
+  </data>
+  <data name="StageDoneIcon.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="SettingsPauseButton" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="SettingsResumeButton" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="SettingsRescanRow.Text" xml:space="preserve">
+    <value>Rescan albums</value>
+  </data>
+  <data name="SettingsRescanText.Text" xml:space="preserve">
+    <value>Rescan</value>
+  </data>
+  <data name="SettingsRescanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Rescan all albums</value>
+  </data>
+  <data name="SettingsFailedText" xml:space="preserve">
+    <value>Files with errors: {0:N0}</value>
+  </data>
+  <data name="SettingsRetryText.Text" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="SettingsRetryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Retry the files with errors</value>
+  </data>
+  <data name="SettingsAppearanceTitle.Text" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="SettingsThemeLabel.Text" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="ThemeOptions.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="SettingsFooterText" xml:space="preserve">
+    <value>Screenshots {0} · coursework project, KhAI, 2026</value>
   </data>
   <data name="ModelDownloadButton.Content" xml:space="preserve">
     <value>Download</value>
@@ -208,7 +280,7 @@
     <value>Cancel the download</value>
   </data>
   <data name="ModelImportButton.Content" xml:space="preserve">
-    <value>Import file…</value>
+    <value>Import…</value>
   </data>
   <data name="ModelImportButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Import a model file</value>

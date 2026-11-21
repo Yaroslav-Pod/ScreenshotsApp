@@ -3,6 +3,14 @@ using Windows.Storage;
 
 namespace Screenshots.App.Services;
 
+/// <summary>The colour theme the user chose. <see cref="System"/> follows Windows.</summary>
+public enum AppTheme
+{
+    System = 0,
+    Light = 1,
+    Dark = 2,
+}
+
 /// <summary>
 /// The user's choices that are not library data. They live in the package's local settings, not in
 /// the database, and are only available to a packaged app.
@@ -25,7 +33,26 @@ public sealed class AppSettings
 
     public const double AlbumsColumnDefaultWidth = 260;
 
+    private const string ThemeKey = "Theme";
+
     private readonly ApplicationDataContainer _values = ApplicationData.Current.LocalSettings;
+
+    /// <summary>Raised after <see cref="Theme"/> is set, on the thread that set it (the UI thread).</summary>
+    public event EventHandler? ThemeChanged;
+
+    /// <summary>The chosen theme. A stored value that is missing or not one of the three reads as <see cref="AppTheme.System"/>.</summary>
+    public AppTheme Theme
+    {
+        get => _values.Values[ThemeKey] is int stored && Enum.IsDefined((AppTheme)stored)
+            ? (AppTheme)stored
+            : AppTheme.System;
+
+        set
+        {
+            _values.Values[ThemeKey] = (int)value;
+            ThemeChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>
     /// The width the Albums page's list column opens to, in DIP: the last width it was open at, so it is never 0 (a

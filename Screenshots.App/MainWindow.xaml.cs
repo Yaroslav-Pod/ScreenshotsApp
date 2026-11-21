@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.Windows.ApplicationModel.Resources;
+using Screenshots.App.Services;
 using Screenshots.App.ViewModels;
 using Screenshots.App.Views;
 
@@ -16,7 +17,7 @@ namespace Screenshots.App
 
         public IndexingStatusViewModel Status { get; }
 
-        public MainWindow(IndexingStatusViewModel status)
+        public MainWindow(IndexingStatusViewModel status, AppSettings settings)
         {
             Status = status;
             InitializeComponent();
@@ -24,6 +25,10 @@ namespace Screenshots.App
             Title = new ResourceLoader().GetString("WindowTitle");
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(AppTitleBar);
+
+            // The constructor runs before Activate, so the chosen theme is on screen from the first frame.
+            ApplyTheme(settings.Theme);
+            settings.ThemeChanged += (_, _) => ApplyTheme(settings.Theme);
 
             // The presenter's minimum size is in physical pixels, so it is set once the content is in the window and
             // knows its scale, and again whenever the scale changes (the window moves to another screen).
@@ -42,6 +47,28 @@ namespace Screenshots.App
                 ("albums", AlbumsSelection, AlbumsBar),
                 ("settings", SettingsSelection, SettingsBar),
             ];
+        }
+
+        // The theme goes on the root element (Application.RequestedTheme cannot change while the app runs). The title
+        // bar's caption buttons are drawn by the system, so they get the theme through AppWindowTitleBar.PreferredTheme.
+        private void ApplyTheme(AppTheme theme)
+        {
+            var (element, titleBar) = theme switch
+            {
+                AppTheme.Light => (ElementTheme.Light, TitleBarTheme.Light),
+                AppTheme.Dark => (ElementTheme.Dark, TitleBarTheme.Dark),
+                _ => (ElementTheme.Default, TitleBarTheme.UseDefaultAppMode),
+            };
+
+            if (Content is FrameworkElement root)
+            {
+                root.RequestedTheme = element;
+            }
+
+            if (AppWindowTitleBar.IsCustomizationSupported())
+            {
+                AppWindow.TitleBar.PreferredTheme = titleBar;
+            }
         }
 
         // The smallest the window can be, in device-independent pixels: the size the gallery toolbar is fitted to,

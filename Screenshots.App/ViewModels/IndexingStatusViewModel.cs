@@ -48,11 +48,16 @@ public sealed partial class IndexingStatusViewModel : ObservableObject
     [ObservableProperty]
     public partial string ToggleLabel { get; private set; } = string.Empty;
 
+    /// <summary>The words on a button that shows the pause state: Pause while running, Resume while paused.</summary>
+    [ObservableProperty]
+    public partial string ToggleText { get; private set; } = string.Empty;
+
     public IndexingStatusViewModel(IndexingService indexing, AppSettings settings)
     {
         _indexing = indexing;
         _settings = settings;
         ToggleLabel = _strings.GetString("StatusPauseLabel");
+        ToggleText = _strings.GetString("SettingsPauseButton");
 
         indexing.StatusChanged += (_, status) =>
         {
@@ -115,5 +120,6 @@ public sealed partial class IndexingStatusViewModel : ObservableObject
     {
         ToggleGlyph = paused ? PlayGlyph : PauseGlyph;
         ToggleLabel = _strings.GetString(paused ? "StatusResumeLabel" : "StatusPauseLabel");
+        ToggleText = _strings.GetString(paused ? "SettingsResumeButton" : "SettingsPauseButton");
     }
 }

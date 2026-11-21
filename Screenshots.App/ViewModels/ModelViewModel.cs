@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,15 +27,16 @@ public sealed partial class ModelViewModel : ObservableObject
 
     /// <summary>False until the first look at the models folder, so the card does not flash "missing" on start.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCardVisible))]
-    [NotifyPropertyChangedFor(nameof(IsCompactVisible))]
     [NotifyPropertyChangedFor(nameof(IsMissing))]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(IsInstalledBadge))]
     public partial bool HasChecked { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCardVisible))]
-    [NotifyPropertyChangedFor(nameof(IsCompactVisible))]
     [NotifyPropertyChangedFor(nameof(IsMissing))]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(IsInstalledBadge))]
+    [NotifyCanExecuteChangedFor(nameof(DownloadCommand))]
     public partial bool IsInstalled { get; private set; }
 
     /// <summary>True during a download or an import; Download and Import are disabled meanwhile.</summary>
@@ -46,10 +48,13 @@ public sealed partial class ModelViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     [NotifyPropertyChangedFor(nameof(IsDownloadButtonVisible))]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(IsInstalledBadge))]
     public partial bool IsDownloading { get; private set; }
 
     /// <summary>Fraction 0..1 of the running download.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
     public partial double Progress { get; private set; }
 
     [ObservableProperty]
@@ -67,11 +72,14 @@ public sealed partial class ModelViewModel : ObservableObject
     /// <summary>True once the models folder was checked and the model is not there; the gallery's bar uses it.</summary>
     public bool IsMissing => HasChecked && !IsInstalled;
 
-    /// <summary>The full card: shown while the model is missing, including during its download.</summary>
-    public bool IsCardVisible => HasChecked && !IsInstalled;
+    /// <summary>The words in the badge: Installed, Not installed, or the download's percentage. Empty before the first look.</summary>
+    public string StatusText =>
+        IsDownloading ? string.Format(CultureInfo.CurrentCulture, _strings.GetString("ModelStatusDownloading"), Progress.ToString("P0", CultureInfo.CurrentCulture))
+        : !HasChecked ? string.Empty
+        : _strings.GetString(IsInstalled ? "ModelStatusInstalled" : "ModelStatusMissing");
 
-    /// <summary>One line with Import: shown once the model is installed.</summary>
-    public bool IsCompactVisible => HasChecked && IsInstalled;
+    /// <summary>The badge shows a check mark: the model is installed and nothing is downloading.</summary>
+    public bool IsInstalledBadge => HasChecked && IsInstalled && !IsDownloading;
 
     public bool IsDownloadButtonVisible => !IsDownloading;
 
@@ -82,6 +90,9 @@ public sealed partial class ModelViewModel : ObservableObject
     }
 
     private bool CanStart() => !IsBusy;
+
+    // A model that is already installed has been checked against its SHA-256, so there is nothing to download.
+    private bool CanDownload() => !IsBusy && !IsInstalled;
 
     /// <summary>Looks at the models folder again. Skipped while an install runs, which would change it under us.</summary>
     [RelayCommand]
@@ -106,7 +117,7 @@ public sealed partial class ModelViewModel : ObservableObject
         HasChecked = true;
     }
 
-    [RelayCommand(CanExecute = nameof(CanStart))]
+    [RelayCommand(CanExecute = nameof(CanDownload))]
     private async Task DownloadAsync()
     {
         using var cancellation = new CancellationTokenSource();

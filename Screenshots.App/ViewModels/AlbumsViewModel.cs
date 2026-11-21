@@ -34,6 +34,7 @@ public sealed partial class AlbumsViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(LoadAlbumsCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddFolderCommand))]
     [NotifyCanExecuteChangedFor(nameof(RescanAlbumCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RescanAllCommand))]
     [NotifyCanExecuteChangedFor(nameof(RemoveAlbumCommand))]
     public partial bool IsBusy { get; private set; }
 
@@ -51,6 +52,7 @@ public sealed partial class AlbumsViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsFirstRun))]
     [NotifyPropertyChangedFor(nameof(IsNoMatch))]
+    [NotifyCanExecuteChangedFor(nameof(RescanAllCommand))]
     public partial bool HasAlbums { get; private set; }
 
     /// <summary>The album-name filter; empty shows every album.</summary>
@@ -202,6 +204,23 @@ public sealed partial class AlbumsViewModel : ObservableObject
         }
 
         var report = await RunWithIndexingStoppedAsync(() => Task.Run(() => _library.ScanFolderAsync(album.FolderId)));
+
+        await ReloadAlbumsAsync();
+        ShowScanReport(report);
+
+        if (report.Added + report.Changed + report.Removed > 0)
+        {
+            LibraryChanged?.Invoke(this, EventArgs.Empty);
+        }
+    });
+
+    private bool CanRescanAll() => !IsBusy && HasAlbums;
+
+    /// <summary>Scans every album (the Settings page's button) and shows the result like a single rescan does.</summary>
+    [RelayCommand(CanExecute = nameof(CanRescanAll))]
+    private Task RescanAllAsync() => RunBusyAsync(async () =>
+    {
+        var report = await RunWithIndexingStoppedAsync(() => Task.Run(() => _library.ScanAsync()));
 
         await ReloadAlbumsAsync();
         ShowScanReport(report);

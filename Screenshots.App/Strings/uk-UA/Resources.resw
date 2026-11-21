@@ -186,14 +186,86 @@
   <data name="FileSizeMegabytes" xml:space="preserve">
     <value>{0:0.#} МБ</value>
   </data>
-  <data name="ModelCardTitle.Text" xml:space="preserve">
-    <value>Модель розпізнавання тексту</value>
+  <data name="SettingsOcrTitle.Text" xml:space="preserve">
+    <value>Розпізнавання тексту (OCR)</value>
   </data>
-  <data name="ModelMissingText.Text" xml:space="preserve">
-    <value>Щоб читати текст зі скріншотів, потрібен файл моделі (близько 8 МБ, завантажується один раз). Усе інше працює і без неї.</value>
+  <data name="ModelName.Text" xml:space="preserve">
+    <value>Модель PaddleOCR PP-OCRv5</value>
   </data>
-  <data name="ModelInstalledText.Text" xml:space="preserve">
-    <value>Модель розпізнавання тексту встановлено</value>
+  <data name="ModelStatusInstalled" xml:space="preserve">
+    <value>Встановлено</value>
+  </data>
+  <data name="ModelStatusMissing" xml:space="preserve">
+    <value>Не встановлено</value>
+  </data>
+  <data name="ModelStatusDownloading" xml:space="preserve">
+    <value>Завантаження {0}</value>
+  </data>
+  <data name="SettingsProcessingTitle.Text" xml:space="preserve">
+    <value>Фонова обробка</value>
+  </data>
+  <data name="StageName_metadata" xml:space="preserve">
+    <value>Метадані</value>
+  </data>
+  <data name="StageName_thumbnail" xml:space="preserve">
+    <value>Мініатюри</value>
+  </data>
+  <data name="StageName_ocr" xml:space="preserve">
+    <value>Розпізнавання тексту</value>
+  </data>
+  <data name="StageProgressText" xml:space="preserve">
+    <value>{0:N0} / {1:N0}</value>
+  </data>
+  <data name="StageUnavailableText" xml:space="preserve">
+    <value>Потрібна модель</value>
+  </data>
+  <data name="StageDoneIcon.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="SettingsPauseButton" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="SettingsResumeButton" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="SettingsRescanRow.Text" xml:space="preserve">
+    <value>Пересканувати альбоми</value>
+  </data>
+  <data name="SettingsRescanText.Text" xml:space="preserve">
+    <value>Пересканувати</value>
+  </data>
+  <data name="SettingsRescanButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Пересканувати всі альбоми</value>
+  </data>
+  <data name="SettingsFailedText" xml:space="preserve">
+    <value>Файлів з помилками: {0:N0}</value>
+  </data>
+  <data name="SettingsRetryText.Text" xml:space="preserve">
+    <value>Повторити</value>
+  </data>
+  <data name="SettingsRetryButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Повторити обробку файлів з помилками</value>
+  </data>
+  <data name="SettingsAppearanceTitle.Text" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="SettingsThemeLabel.Text" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>Системна</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Світла</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Темна</value>
+  </data>
+  <data name="ThemeOptions.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="SettingsFooterText" xml:space="preserve">
+    <value>Screenshots {0} · курсовий проєкт, ХАІ, 2026</value>
   </data>
   <data name="ModelDownloadButton.Content" xml:space="preserve">
     <value>Завантажити</value>
