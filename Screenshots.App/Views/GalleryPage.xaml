@@ -6,10 +6,9 @@
     xmlns:controls="using:Screenshots.App.Controls">
 
     <!-- The grid, its toolbar and the info panel are the ScreenshotGrid. The page adds what is the gallery's own: the
-         title, the album menu (filled in code-behind), the bars below the toolbar, and the loading and empty states over
-         the grid. The padding is the gallery's: no right padding, so the grid's scrollbar strip sits at the window's edge. -->
+         title, the bars below the toolbar, and the loading and empty states over the grid. The padding is the gallery's: no right padding, so the grid's scrollbar strip sits at the window's edge. -->
     <Grid Padding="24,24,0,24">
-        <controls:ScreenshotGrid x:Name="TileGrid" ShowAlbumFilter="True">
+        <controls:ScreenshotGrid x:Name="TileGrid">
             <!-- The two bars are rows of a grid with the same spacing the page's rows had, so the gaps are the same
                  whether or not a bar is open. -->
             <controls:ScreenshotGrid.BelowToolbar>

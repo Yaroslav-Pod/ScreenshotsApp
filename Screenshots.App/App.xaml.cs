@@ -21,6 +21,7 @@ using Screenshots.App.Services;
 using Screenshots.App.ViewModels;
 using Screenshots.Core;
 using Screenshots.Core.Abstractions;
+using Screenshots.Core.Library;
 using Screenshots.Core.Pipeline;
 using Screenshots.Core.Storage;
 using Screenshots.Ocr.Onnx;
@@ -110,6 +111,12 @@ namespace Screenshots.App
             }
 
             _window.NavigateToGallery();
+
+            // Scans every album in the background, then keeps watching the folders until the window closes.
+            // It never throws; a failure is kept in its LastError.
+            var watcher = Services.GetRequiredService<FolderWatcher>();
+            _window.Closed += (_, _) => _ = watcher.StopAsync();
+            _ = watcher.StartAsync();
         }
 
         private async Task ShowDatabaseErrorAsync(Exception error)

@@ -66,9 +66,6 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
     /// <summary>The query the next read uses. It follows the toolbar choices (<see cref="BuildQuery"/>).</summary>
     protected GalleryQuery Query { get; set; } = GalleryQuery.Default;
 
-    /// <summary>True while the choices are changed together, so they cause one read, not one each.</summary>
-    protected bool ChangingTogether { get; set; }
-
     /// <summary>False until the first read finished, so no empty state flashes on start.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLoading))]
@@ -310,18 +307,13 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
         };
     }
 
-    /// <summary>The query for the three toolbar choices; the derived class adds what else narrows the list (the album).</summary>
+    /// <summary>The query for the three toolbar choices; the derived class adds what else narrows the list (the album or folder).</summary>
     protected virtual GalleryQuery BuildQuery() =>
         new((TextFilter)FilterIndex, (GallerySort)SortIndex, (SortDirection)DirectionIndex);
 
     // Builds the query from the choices and reads again. Before the first read there is nothing to replace.
     protected void QueryChanged()
     {
-        if (ChangingTogether)
-        {
-            return;
-        }
-
         Query = BuildQuery();
         if (HasLoaded)
         {

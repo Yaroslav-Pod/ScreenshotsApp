@@ -30,9 +30,13 @@ internal sealed class StageRunner
 
     /// <summary>Processes the newest screenshot that has work. Returns it, or null when nothing is left.</summary>
     /// <exception cref="OperationCanceledException">Cancelled; the screenshot in progress is back in the queue.</exception>
-    public async Task<ImageRef?> RunNextAsync(CancellationToken cancellationToken)
+    public Task<ImageRef?> RunNextAsync(CancellationToken cancellationToken) =>
+        RunNextAsync([], cancellationToken);
+
+    /// <summary>As above, but screenshots at <paramref name="firstPaths"/> that have work are taken before the others.</summary>
+    public async Task<ImageRef?> RunNextAsync(IReadOnlyList<string> firstPaths, CancellationToken cancellationToken)
     {
-        var next = await _queue.FindNextAsync(AvailablePlans(), MaxAttempts, cancellationToken);
+        var next = await _queue.FindNextAsync(AvailablePlans(), MaxAttempts, cancellationToken, firstPaths);
         if (next is null)
         {
             return null;

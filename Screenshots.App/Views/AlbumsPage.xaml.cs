@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -33,6 +34,7 @@ public sealed partial class AlbumsPage : Page
 
     // True while the page itself changes the tree's list or selection, so the tree's SelectionChanged is not taken for the user's choice.
     private bool _syncingTree;
+    private bool _active;
     private bool _dialogOpen;
 
     // The list column is a drawer. _closed is its state (what the user asked for); _openWidth is the width it opens to,
@@ -94,16 +96,18 @@ public sealed partial class AlbumsPage : Page
         // A double click or Enter on a tile opens it.
         TileGrid.ItemOpened += (_, id) => Frame.Navigate(typeof(DetailPage), id, new DrillInNavigationTransitionInfo());
 
-        SyncTree();
+        // The page is cached, so these run also while it is not shown (the user is on Gallery or Detail, or the watcher
+        // changed the albums). The tree is only touched when the page is shown and loaded; the next visit catches up.
+        Loaded += (_, _) => FlushTree();
         ViewModel.PropertyChanged += (_, e) =>
         {
             switch (e.PropertyName)
             {
                 case nameof(AlbumsViewModel.Albums):
-                    SyncTree();
+                    FlushTree();
                     break;
                 case nameof(AlbumsViewModel.SelectedNode):
-                    SyncSelection();
+                    FlushSelection();
                     TileGrid.Title = ViewModel.SelectedName;
                     break;
             }
@@ -113,6 +117,10 @@ public sealed partial class AlbumsPage : Page
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+
+        // This runs before the page's Loaded; FlushTree does nothing until the page is loaded, and Loaded calls it again.
+        _active = true;
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, FlushTree);
 
         // The albums may have changed since the page was last shown (added from the gallery's first-run button).
         ViewModel.LoadAlbumsCommand.Execute(null);
@@ -141,54 +149,84 @@ public sealed partial class AlbumsPage : Page
         }
     }
 
-    private void ShowSelectedInExplorer_Click(object sender, RoutedEventArgs e) =>
-        ViewModel.ShowInExplorerCommand.Execute(ViewModel.SelectedNode);
-
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        _active = false;
 
         // A slide that is still running would stop half way and leave the list at a width nobody chose.
         StopSlide();
         ApplyColumn();
     }
 
-    // The list is replaced as a whole whenever it is read or filtered; the selection is put back after it.
-    private void SyncTree()
-    {
-        _syncingTree = true;
-        try
-        {
-            AlbumTree.ItemsSource = ViewModel.Albums;
-            SelectInTree();
-        }
-        finally
-        {
-            _syncingTree = false;
-        }
-    }
+    // True while the page is the one the frame shows. The tree is not touched otherwise: a TreeView that is detached or
+    // not built yet must not get a new list or selection.
+    private bool TreeReady => _active && IsLoaded;
 
-    private void SyncSelection()
+    // Gives the tree the view model's list when it does not hold it already. The list is replaced as a whole whenever it
+    // is read or filtered. The decision comes from what the tree really holds, so calling this twice does nothing the
+    // second time. The selection is put back in a later dispatcher turn, after the tree has built its items.
+    private void FlushTree()
     {
+        if (!TreeReady)
+        {
+            return;
+        }
+
+        var albums = ViewModel.Albums;
+        if (ReferenceEquals(AlbumTree.ItemsSource, albums))
+        {
+            FlushSelection();
+            return;
+        }
+
         _syncingTree = true;
         try
         {
-            SelectInTree();
+            AlbumTree.ItemsSource = albums;
         }
         finally
         {
             _syncingTree = false;
         }
+
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, FlushSelection);
     }
 
     // The tree shows the selected node when it is in the list (the name filter may hide it, and while a filter is
     // typed the tree holds copies of some nodes, so the node is found by its path). A folder inside an album is found
     // only while its parents are expanded, because the tree has no item for it before that. The view model keeps the
-    // choice either way.
-    private void SelectInTree()
+    // choice either way. Nothing is written when the tree already has the target selected.
+    private void FlushSelection()
     {
+        if (!TreeReady)
+        {
+            return;
+        }
+
+        // The list has not reached the tree yet; FlushTree brings it and comes back here.
+        if (!ReferenceEquals(AlbumTree.ItemsSource, ViewModel.Albums))
+        {
+            FlushTree();
+            return;
+        }
+
         var selected = ViewModel.SelectedNode;
-        AlbumTree.SelectedItem = selected is null ? null : FindShown(ViewModel.Albums, selected.Path);
+        var target = selected is null ? null : FindShown(ViewModel.Albums, selected.Path);
+        if (ReferenceEquals(AlbumTree.SelectedItem, target))
+        {
+            return;
+        }
+
+        _syncingTree = true;
+        try
+        {
+            AlbumTree.SelectedItem = target;
+        }
+        finally
+        {
+            _syncingTree = false;
+        }
     }
 
     private static AlbumNode? FindShown(IEnumerable<AlbumNode> nodes, string path)

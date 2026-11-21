@@ -17,6 +17,9 @@ internal static class ScreenshotFileFinder
         AttributesToSkip = FileAttributes.Hidden | FileAttributes.System,
     };
 
+    /// <summary>True when the file name ends with one of the image extensions the library keeps. Looks at the name only.</summary>
+    public static bool HasImageExtension(string path) => Extensions.Contains(Path.GetExtension(path));
+
     /// <summary>Walks <paramref name="folder"/> and its subfolders. Hidden and system entries are skipped.</summary>
     public static IEnumerable<DiskFile> Find(string folder)
     {

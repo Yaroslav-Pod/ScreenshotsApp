@@ -71,6 +71,54 @@ public sealed class IndexingService
         }
     }
 
+    /// <summary>The most prioritized paths that are remembered; SQLite limits the parameters of one query.</summary>
+    internal const int MaxPrioritizedPaths = 200;
+
+    // Paths in the order they were prioritized, the newest last. Guarded by itself, not by _gate.
+    private readonly List<string> _prioritized = [];
+
+    /// <summary>
+    /// Asks the loop to take the screenshots at these paths before the others (the others keep the newest-first
+    /// order). Only the last 200 paths are kept, counting in the order given; older ones fall back to the normal
+    /// order. A path leaves the list when the loop has processed it. Does not start the loop: call
+    /// <see cref="Start"/> after it.
+    /// </summary>
+    public void Prioritize(IEnumerable<string> paths)
+    {
+        lock (_prioritized)
+        {
+            foreach (var path in paths)
+            {
+                _prioritized.Remove(path);
+                _prioritized.Add(path);
+            }
+
+            if (_prioritized.Count > MaxPrioritizedPaths)
+            {
+                _prioritized.RemoveRange(0, _prioritized.Count - MaxPrioritizedPaths);
+            }
+        }
+    }
+
+    // Newest prioritized path first, so a fresh file is not behind an older one.
+    private List<string> PrioritizedSnapshot()
+    {
+        lock (_prioritized)
+        {
+            var copy = new List<string>(_prioritized);
+            copy.Reverse();
+            return copy;
+        }
+    }
+
+    private void Forget(string path)
+    {
+        lock (_prioritized)
+        {
+            _prioritized.Remove(path);
+        }
+    }
+
     /// <summary>Cancels the running stage and waits until the loop has ended. Safe to call when idle.</summary>
     public async Task StopAsync()
     {
@@ -133,9 +181,10 @@ public sealed class IndexingService
 
             while (true)
             {
-                var image = await _runner.RunNextAsync(cancellationToken);
+                var image = await _runner.RunNextAsync(PrioritizedSnapshot(), cancellationToken);
                 if (image is not null)
                 {
+                    Forget(image.Path);
                     Raise(await StatusAsync(isRunning: true, image.Id, error: null, cancellationToken));
                     continue;
                 }

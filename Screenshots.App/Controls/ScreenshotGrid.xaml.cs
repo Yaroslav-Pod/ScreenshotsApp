@@ -18,8 +18,8 @@ namespace Screenshots.App.Controls;
 /// <summary>
 /// The screenshot grid with its toolbar and info panel: justified rows of tiles, the scrollbar strip and chip, the
 /// filter, sort and tile size choices, selection, double click and keys, and the panel of the selected screenshot. The
-/// page around it supplies the title, what sits below the toolbar and over the grid (bars, empty states), the album
-/// menu, and what opening a tile does (<see cref="ItemOpened"/>).
+/// page around it supplies the title, what sits below the toolbar and over the grid (bars, empty states), and what
+/// opening a tile does (<see cref="ItemOpened"/>).
 /// </summary>
 public sealed partial class ScreenshotGrid : UserControl
 {
@@ -175,28 +175,11 @@ public sealed partial class ScreenshotGrid : UserControl
         set => TitleText.Text = value;
     }
 
-    /// <summary>Whether the toolbar has the album menu. The page fills it (<see cref="AlbumMenu"/>); default true.</summary>
-    public bool ShowAlbumFilter
-    {
-        get => AlbumDropDown.Visibility == Visibility.Visible;
-        set => AlbumDropDown.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
-    }
-
     /// <summary>Replaces the search box's placeholder text (the default says what the gallery searches).</summary>
     public string SearchPlaceholder
     {
         get => SearchBox.PlaceholderText;
         set => SearchBox.PlaceholderText = value;
-    }
-
-    /// <summary>The album menu's flyout, for the page to put its entries in.</summary>
-    public MenuFlyout AlbumMenu => AlbumMenuFlyout;
-
-    /// <summary>The text of the album button (the chosen album's name).</summary>
-    public string AlbumLabel
-    {
-        get => AlbumTextBlock.Text;
-        set => AlbumTextBlock.Text = value;
     }
 
     /// <summary>What the page shows between the toolbar and the grid (bars). It takes the full width.</summary>

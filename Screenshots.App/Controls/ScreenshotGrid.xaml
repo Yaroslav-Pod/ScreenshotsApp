@@ -54,13 +54,12 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <!-- One row: title, search box, then the three menus and the size slider at the right edge. The title and the
+        <!-- One row: title, search box, then the two menus and the size slider at the right edge. The title and the
              search box share the space the other controls leave: the search box (3 parts of 4, between 80 and 320 wide)
              shrinks first, the title (at most 240) takes the rest and is cut off at its column's edge, never pushing
              the controls. The thin column before the menus takes whatever the capped columns leave, so the menus stay at
              the right edge. The buttons show the current choice, with the text trimmed to a fixed width; the menus are
-             synced in code-behind (SyncChoices) because a menu's checked item and the button text follow the view model.
-             The album menu is filled by the page (it knows the albums) and can be hidden (ShowAlbumFilter). -->
+             synced in code-behind (SyncChoices) because a menu's checked item and the button text follow the view model. -->
         <Grid
             Grid.ColumnSpan="2"
             Margin="0,0,24,0"
@@ -70,7 +69,6 @@
                 <ColumnDefinition Width="*" MinWidth="0" MaxWidth="240" />
                 <ColumnDefinition Width="3*" MinWidth="80" MaxWidth="320" />
                 <ColumnDefinition Width="0.01*" />
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
@@ -145,23 +143,9 @@
                 </DropDownButton.Flyout>
             </DropDownButton>
 
-            <DropDownButton x:Name="AlbumDropDown" x:Uid="GalleryAlbum" Grid.Column="5" MaxWidth="124">
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <FontIcon FontSize="16" Glyph="&#xE8B7;" />
-                    <TextBlock x:Name="AlbumTextBlock" Grid.Column="1" TextTrimming="CharacterEllipsis" />
-                </Grid>
-                <DropDownButton.Flyout>
-                    <MenuFlyout x:Name="AlbumMenuFlyout" Placement="BottomEdgeAlignedLeft" />
-                </DropDownButton.Flyout>
-            </DropDownButton>
-
             <!-- The tile size is the height of a row. It is only how the grid looks right now: it is not in the view model and not saved. -->
             <StackPanel
-                Grid.Column="6"
+                Grid.Column="5"
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="8">
@@ -183,7 +167,7 @@
             <ToggleButton
                 x:Name="InfoToggle"
                 x:Uid="GalleryInfoToggle"
-                Grid.Column="7"
+                Grid.Column="6"
                 VerticalAlignment="Center"
                 IsChecked="{x:Bind ViewModel.IsInfoOpen, Mode=TwoWay}">
                 <FontIcon FontSize="16" Glyph="&#xE946;" />

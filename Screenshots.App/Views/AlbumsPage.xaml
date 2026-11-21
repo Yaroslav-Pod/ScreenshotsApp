@@ -229,18 +229,12 @@
                 Severity="{x:Bind ViewModel.MessageSeverity, Mode=OneWay}"
                 Title="{x:Bind ViewModel.MessageTitle, Mode=OneWay}" />
 
-            <controls:ScreenshotGrid x:Name="TileGrid" Grid.Row="1" ShowAlbumFilter="False">
-                <!-- The path line: the folder's path as a breadcrumb, and a button that opens it in Explorer. -->
+            <controls:ScreenshotGrid x:Name="TileGrid" Grid.Row="1">
+                <!-- The path line: the folder's path as a breadcrumb. -->
                 <controls:ScreenshotGrid.BelowToolbar>
                     <Grid
                         Margin="0,0,24,0"
-                        ColumnSpacing="12"
                         Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
                         <!-- The parts above the album are shown in the secondary colour and do nothing when clicked. -->
                         <BreadcrumbBar
                             x:Uid="AlbumPathBar"
@@ -259,12 +253,6 @@
                                 </DataTemplate>
                             </BreadcrumbBar.ItemTemplate>
                         </BreadcrumbBar>
-
-                        <Button
-                            x:Uid="AlbumShowInExplorerButton"
-                            Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Click="ShowSelectedInExplorer_Click" />
                     </Grid>
                 </controls:ScreenshotGrid.BelowToolbar>
 

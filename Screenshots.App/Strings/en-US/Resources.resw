@@ -387,12 +387,6 @@
   <data name="GalleryScrollBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Screenshots scrollbar</value>
   </data>
-  <data name="GalleryAlbum.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Album</value>
-  </data>
-  <data name="GalleryAlbumAll" xml:space="preserve">
-    <value>All albums</value>
-  </data>
   <data name="GalleryTileSize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Tile size</value>
   </data>
@@ -485,11 +479,5 @@
   </data>
   <data name="AlbumPathBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Folder path</value>
-  </data>
-  <data name="AlbumShowInExplorerButton.Content" xml:space="preserve">
-    <value>Show in Explorer</value>
-  </data>
-  <data name="AlbumShowInExplorerButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Show this folder in Explorer</value>
   </data>
 </root>

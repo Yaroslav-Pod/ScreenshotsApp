@@ -94,11 +94,47 @@ public sealed partial class AlbumsViewModel : ObservableObject
     /// </summary>
     public event EventHandler? LibraryChanged;
 
-    public AlbumsViewModel(LibraryService library, IndexingService indexing, FolderPickerService folderPicker)
+    public AlbumsViewModel(LibraryService library, IndexingService indexing, FolderPickerService folderPicker, FolderWatcher watcher)
     {
         _library = library;
         _indexing = indexing;
         _folderPicker = folderPicker;
+
+        // The one source of "the library changed" for the UI: this view model's own commands raise it, and so does
+        // the watcher (a scan that found files come, change or go on its own).
+        watcher.LibraryChanged += (_, _) => _uiContext?.Post(_ => OnWatcherChanged(), null);
+    }
+
+    private readonly SynchronizationContext? _uiContext = SynchronizationContext.Current;
+
+    // A change that arrived while a command of this view model was running; handled when the command ends.
+    private bool _changedWhileBusy;
+
+    private void OnWatcherChanged()
+    {
+        if (IsBusy)
+        {
+            _changedWhileBusy = true;
+            return;
+        }
+
+        _ = ReloadAfterWatcherAsync();
+    }
+
+    private async Task ReloadAfterWatcherAsync()
+    {
+        try
+        {
+            await ReloadAlbumsAsync();
+        }
+        catch (Exception ex)
+        {
+            // Boundary of a background event: show the failure like any other, do not throw into the UI loop.
+            ShowMessage(InfoBarSeverity.Error, _strings.GetString("LibraryErrorTitle"), ex.Message);
+            return;
+        }
+
+        LibraryChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private bool CanRun() => !IsBusy;
@@ -262,6 +298,17 @@ public sealed partial class AlbumsViewModel : ObservableObject
         var roots = albums.Select(album => ToNode(album, expanded)).ToList();
         var previous = SelectedNode;
 
+        // Nothing changed: keep the nodes the tree already shows, so a reload on every visit does not rebuild it.
+        if (HasLoaded && AlbumNode.SameShape(_allAlbums, roots))
+        {
+            if (select is not null && Find(_allAlbums, select) is { } chosen)
+            {
+                SelectedNode = chosen;
+            }
+
+            return;
+        }
+
         _allAlbums = roots;
         HasAlbums = roots.Count > 0;
 
@@ -358,6 +405,12 @@ public sealed partial class AlbumsViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+        }
+
+        if (_changedWhileBusy)
+        {
+            _changedWhileBusy = false;
+            await ReloadAfterWatcherAsync();
         }
     }
 

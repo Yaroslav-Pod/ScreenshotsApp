@@ -43,5 +43,34 @@ public sealed partial class AlbumNode : ObservableObject
     [ObservableProperty]
     public partial bool IsExpanded { get; set; }
 
+    /// <summary>
+    /// True when both lists describe the same albums and folders: same ids, names, paths, counts and children, in the
+    /// same order. The expanded state is not compared (it is carried over to new nodes anyway).
+    /// </summary>
+    public static bool SameShape(IReadOnlyList<AlbumNode> first, IReadOnlyList<AlbumNode> second)
+    {
+        if (first.Count != second.Count)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < first.Count; i++)
+        {
+            var a = first[i];
+            var b = second[i];
+            if (a.FolderId != b.FolderId
+                || a.IsAlbum != b.IsAlbum
+                || a.ScreenshotCount != b.ScreenshotCount
+                || a.Name != b.Name
+                || a.Path != b.Path
+                || !SameShape(a.Children, b.Children))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public override string ToString() => Name;
 }

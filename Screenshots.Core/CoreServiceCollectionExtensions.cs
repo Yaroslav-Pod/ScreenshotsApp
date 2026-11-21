@@ -51,6 +51,11 @@ public static class CoreServiceCollectionExtensions
             sp.GetRequiredService<StageRunner>(),
             sp.GetRequiredService<StageRepository>()));
 
+        services.AddSingleton(sp => new FolderWatcher(
+            sp.GetRequiredService<LibraryService>(),
+            sp.GetRequiredService<IndexingService>(),
+            FolderWatcherOptions.Default));
+
         services.AddSingleton(ModelCatalog.BuiltIn);
         services.AddSingleton(sp => new ModelStore(
             sp.GetRequiredService<IAppPaths>(),

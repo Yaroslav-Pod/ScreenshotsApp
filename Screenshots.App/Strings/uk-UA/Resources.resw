@@ -387,12 +387,6 @@
   <data name="GalleryScrollBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Смуга прокручування скріншотів</value>
   </data>
-  <data name="GalleryAlbum.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Альбом</value>
-  </data>
-  <data name="GalleryAlbumAll" xml:space="preserve">
-    <value>Усі альбоми</value>
-  </data>
   <data name="GalleryTileSize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Розмір плиток</value>
   </data>
@@ -485,11 +479,5 @@
   </data>
   <data name="AlbumPathBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Шлях до папки</value>
-  </data>
-  <data name="AlbumShowInExplorerButton.Content" xml:space="preserve">
-    <value>Показати в провіднику</value>
-  </data>
-  <data name="AlbumShowInExplorerButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Показати цю папку в провіднику</value>
   </data>
 </root>

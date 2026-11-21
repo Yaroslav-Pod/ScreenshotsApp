@@ -32,13 +32,30 @@ internal sealed class StageRepository
     public async Task<ImageRef?> FindNextAsync(
         IReadOnlyList<StagePlan> availableStages,
         int maxAttempts,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<string>? firstPaths = null)
     {
         var (condition, parameters) = BuildNeedsWork(availableStages, maxAttempts);
 
+        // Screenshots at these paths (that still have work) go before the others. Each path is a parameter, so
+        // the list is limited: the caller keeps it short.
+        var order = "i.mtime DESC, i.id DESC";
+        if (firstPaths is { Count: > 0 })
+        {
+            var names = new List<string>();
+            for (var index = 0; index < firstPaths.Count; index++)
+            {
+                var name = "first" + index.ToString(CultureInfo.InvariantCulture);
+                parameters.Add(name, firstPaths[index]);
+                names.Add("@" + name);
+            }
+
+            order = $"(CASE WHEN i.path IN ({string.Join(", ", names)}) THEN 0 ELSE 1 END), {order}";
+        }
+
         using var connection = _db.OpenRead();
         return await connection.QueryFirstOrDefaultAsync<ImageRef>(new CommandDefinition(
-            $"SELECT i.id AS Id, i.path AS Path FROM images i WHERE {condition} ORDER BY i.mtime DESC, i.id DESC LIMIT 1",
+            $"SELECT i.id AS Id, i.path AS Path FROM images i WHERE {condition} ORDER BY {order} LIMIT 1",
             parameters,
             cancellationToken: cancellationToken));
     }

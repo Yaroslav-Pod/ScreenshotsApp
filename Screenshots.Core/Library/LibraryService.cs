@@ -55,6 +55,25 @@ public sealed class LibraryService
         }
 
         await _images.AddFolderAsync(fullPath, cancellationToken);
+        RaiseFoldersChanged();
+    }
+
+    /// <summary>
+    /// Raised after a folder was added or removed, on the thread that did it. The folder watcher uses it to start
+    /// and stop watching; a handler must not block and must not throw.
+    /// </summary>
+    internal event EventHandler? FoldersChanged;
+
+    private void RaiseFoldersChanged()
+    {
+        try
+        {
+            FoldersChanged?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception)
+        {
+            // A listener's failure must not turn a successful add or remove into an error for the caller.
+        }
     }
 
     /// <summary>The watched folders, in the order they were added.</summary>
@@ -110,6 +129,8 @@ public sealed class LibraryService
         {
             _scanGate.Release();
         }
+
+        RaiseFoldersChanged();
     }
 
     /// <summary>
@@ -140,17 +161,14 @@ public sealed class LibraryService
         await _scanGate.WaitAsync(cancellationToken);
         try
         {
-            int added = 0, changed = 0, removed = 0;
+            var total = new ScanReport(0, 0, 0);
 
             foreach (var folder in await _images.GetFoldersAsync(cancellationToken))
             {
-                var report = await ScanOneCoreAsync(folder, cancellationToken);
-                added += report.Added;
-                changed += report.Changed;
-                removed += report.Removed;
+                total = total.Plus(await ScanOneCoreAsync(folder, cancellationToken));
             }
 
-            return new ScanReport(added, changed, removed);
+            return total;
         }
         finally
         {
@@ -192,6 +210,10 @@ public sealed class LibraryService
         var plan = ScanPlanner.Plan(onDisk, known);
         await _images.ApplyScanAsync(folder.Id, plan, cancellationToken);
 
-        return new ScanReport(plan.Added.Count, plan.Changed.Count, plan.RemovedIds.Count);
+        return new ScanReport(plan.Added.Count, plan.Changed.Count, plan.RemovedIds.Count)
+        {
+            AddedPaths = [.. plan.Added.Select(f => f.Path)],
+            ChangedPaths = [.. plan.Changed.Select(c => c.File.Path)],
+        };
     }
 }

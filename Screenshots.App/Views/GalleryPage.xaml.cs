@@ -9,8 +9,8 @@ using Screenshots.App.ViewModels;
 namespace Screenshots.App.Views;
 
 /// <summary>
-/// The gallery: the screenshot grid with the gallery's own parts around it (the album menu, the bars, the first-run and
-/// empty states), and the navigation to Detail.
+/// The gallery: the screenshot grid with the gallery's own parts around it (the bars, the first-run and empty states),
+/// and the navigation to Detail.
 /// </summary>
 public sealed partial class GalleryPage : Page
 {
@@ -33,47 +33,7 @@ public sealed partial class GalleryPage : Page
         // A double click or Enter on a tile opens it.
         TileGrid.ItemOpened += (_, id) => Frame.Navigate(typeof(DetailPage), id, new DrillInNavigationTransitionInfo());
 
-        SyncAlbumMenu();
-        ViewModel.PropertyChanged += (_, e) =>
-        {
-            switch (e.PropertyName)
-            {
-                case nameof(GalleryViewModel.AlbumOptions):
-                case nameof(GalleryViewModel.SelectedAlbum):
-                    SyncAlbumMenu();
-                    break;
-            }
-        };
     }
-
-    // The album entries are not known in XAML, so the menu is rebuilt from the view model's list. Rebuilding only
-    // draws the menu: the view model is told about a choice by a click alone.
-    private void SyncAlbumMenu()
-    {
-        TileGrid.AlbumMenu.Items.Clear();
-        foreach (var option in ViewModel.AlbumOptions)
-        {
-            var item = new RadioMenuFlyoutItem
-            {
-                Text = option.Name,
-                GroupName = "Album",
-                IsChecked = option.Id == ViewModel.SelectedAlbum.Id,
-                Tag = option,
-            };
-            if (option.Path is not null)
-            {
-                ToolTipService.SetToolTip(item, option.Path);
-            }
-
-            item.Click += Album_Click;
-            TileGrid.AlbumMenu.Items.Add(item);
-        }
-
-        TileGrid.AlbumLabel = ViewModel.SelectedAlbum.Name;
-    }
-
-    private void Album_Click(object sender, RoutedEventArgs e) =>
-        ViewModel.SelectedAlbum = (AlbumOption)((RadioMenuFlyoutItem)sender).Tag;
 
     private void OpenSettings_Click(object sender, RoutedEventArgs e) =>
         ((App)Application.Current).Services.GetRequiredService<MainWindow>().NavigateTo("settings");
