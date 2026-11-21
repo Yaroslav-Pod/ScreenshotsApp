@@ -67,7 +67,7 @@
     <value>Фонова обробка</value>
   </data>
   <data name="DetailBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Назад до галереї</value>
+    <value>Назад до списку</value>
   </data>
   <data name="DetailBackLabel.Text" xml:space="preserve">
     <value>Назад</value>
@@ -309,13 +309,10 @@
   <data name="ModelImportFailed" xml:space="preserve">
     <value>Не вдалося імпортувати файл: {0}</value>
   </data>
-  <data name="DetailCopyButton.Content" xml:space="preserve">
-    <value>Копіювати текст</value>
-  </data>
   <data name="DetailCopyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Копіювати текст</value>
   </data>
-  <data name="DetailExplorerButton.Content" xml:space="preserve">
+  <data name="DetailExplorerLabel.Text" xml:space="preserve">
     <value>Показати в Провіднику</value>
   </data>
   <data name="DetailExplorerButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
@@ -375,11 +372,41 @@
   <data name="DetailLoadFailed" xml:space="preserve">
     <value>Не вдалося завантажити скріншот: {0}</value>
   </data>
-  <data name="DetailInfoFormat" xml:space="preserve">
-    <value>{0} · {1} · {2}</value>
+  <data name="DetailPositionText" xml:space="preserve">
+    <value>{0} / {1}</value>
   </data>
-  <data name="DetailInfoFormatNoDimensions" xml:space="preserve">
-    <value>{0} · {1}</value>
+  <data name="DetailPreviousButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Попередній скріншот</value>
+  </data>
+  <data name="DetailPreviousButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Попередній скріншот</value>
+  </data>
+  <data name="DetailNextButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Наступний скріншот</value>
+  </data>
+  <data name="DetailNextButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Наступний скріншот</value>
+  </data>
+  <data name="DetailZoomButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Масштаб</value>
+  </data>
+  <data name="DetailZoomFit" xml:space="preserve">
+    <value>За розміром</value>
+  </data>
+  <data name="DetailZoomPercent" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="DetailInfoToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Панель інформації</value>
+  </data>
+  <data name="DetailInfoToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Панель інформації</value>
+  </data>
+  <data name="DetailFilmstrip.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Скріншоти цього списку</value>
+  </data>
+  <data name="DetailFolder.Text" xml:space="preserve">
+    <value>Папка</value>
   </data>
   <data name="DetailDimensions" xml:space="preserve">
     <value>{0} × {1} px</value>

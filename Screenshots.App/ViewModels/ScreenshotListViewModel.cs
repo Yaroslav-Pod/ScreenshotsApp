@@ -249,6 +249,22 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
     /// <summary>Raised just after the new list was assigned, so the page can restore selection and scroll position.</summary>
     public event EventHandler? Reloaded;
 
+    /// <summary>
+    /// The request that opens <paramref name="id"/> in Detail with this list, in the order on screen now. When Detail
+    /// reports the screenshot it ended on, that one becomes the selected tile (unless a new read dropped it).
+    /// </summary>
+    public DetailRequest CreateDetailRequest(long id) => new(
+        Items,
+        id,
+        InfoAlbums,
+        viewedId =>
+        {
+            if (FindItem(viewedId) is not null)
+            {
+                SelectedId = viewedId;
+            }
+        });
+
     /// <summary>The tile with this id, or null when it is not in the list (any more).</summary>
     public ScreenshotItem? FindItem(long id) => _itemsById.GetValueOrDefault(id);
 

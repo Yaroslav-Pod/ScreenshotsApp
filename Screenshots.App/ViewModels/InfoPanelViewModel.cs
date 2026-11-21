@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -191,46 +190,19 @@ public sealed partial class InfoPanelViewModel : ObservableObject
 
     private void ShowFacts(LibraryScreenshot screenshot)
     {
+        var facts = ScreenshotFacts.From(screenshot, _albums(), _sizeFormats, _strings.GetString("DetailDimensions"));
         HasSelection = true;
-        FileName = Path.GetFileName(screenshot.Path);
-        AlbumName = FindAlbumName(screenshot.Path);
-        SizeText = _sizeFormats.Format(screenshot.Size);
-        ModifiedText = screenshot.ModifiedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
-        CreatedText = screenshot.CreatedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
-        ResolutionText = screenshot is { Width: { } width, Height: { } height }
-            ? string.Format(CultureInfo.CurrentCulture, _strings.GetString("DetailDimensions"), width, height)
-            : string.Empty;
+        FileName = facts.FileName;
+        AlbumName = facts.AlbumName;
+        SizeText = facts.SizeText;
+        ModifiedText = facts.ModifiedText;
+        CreatedText = facts.CreatedText;
+        ResolutionText = facts.ResolutionText;
 
         // The thumbnail is shown when it exists; until then the file itself, so a fresh screenshot has a picture too.
         PreviewThumbnailPath = screenshot.ThumbnailPath;
         PreviewFallbackPath = screenshot.ThumbnailPath is null ? screenshot.Path : null;
         PreviewWidth = screenshot.Width ?? 0;
-    }
-
-    // The album is the watched folder that holds the file; with nested albums the deepest one wins.
-    private string FindAlbumName(string path)
-    {
-        AlbumOption? best = null;
-        var bestLength = -1;
-        foreach (var option in _albums())
-        {
-            if (option.Path is not { } albumPath)
-            {
-                continue;
-            }
-
-            var root = albumPath.TrimEnd('\\', '/');
-            if (root.Length > bestLength
-                && path.Length > root.Length
-                && path.StartsWith(root, StringComparison.OrdinalIgnoreCase)
-                && path[root.Length] is '\\' or '/')
-            {
-                best = option;
-                bestLength = root.Length;
-            }
-        }
-
-        return best?.Name ?? string.Empty;
     }
 
     private void ClearText()

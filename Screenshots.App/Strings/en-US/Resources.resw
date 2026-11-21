@@ -67,7 +67,7 @@
     <value>Background processing</value>
   </data>
   <data name="DetailBackButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Back to the gallery</value>
+    <value>Back to the list</value>
   </data>
   <data name="DetailBackLabel.Text" xml:space="preserve">
     <value>Back</value>
@@ -309,17 +309,14 @@
   <data name="ModelImportFailed" xml:space="preserve">
     <value>The file could not be imported: {0}</value>
   </data>
-  <data name="DetailCopyButton.Content" xml:space="preserve">
-    <value>Copy text</value>
-  </data>
   <data name="DetailCopyButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Copy text</value>
   </data>
-  <data name="DetailExplorerButton.Content" xml:space="preserve">
-    <value>Open in Explorer</value>
+  <data name="DetailExplorerLabel.Text" xml:space="preserve">
+    <value>Show in Explorer</value>
   </data>
   <data name="DetailExplorerButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>Open in Explorer</value>
+    <value>Show in Explorer</value>
   </data>
   <data name="DetailErrorBar.Title" xml:space="preserve">
     <value>Something went wrong</value>
@@ -375,11 +372,41 @@
   <data name="DetailLoadFailed" xml:space="preserve">
     <value>The screenshot could not be loaded: {0}</value>
   </data>
-  <data name="DetailInfoFormat" xml:space="preserve">
-    <value>{0} · {1} · {2}</value>
+  <data name="DetailPositionText" xml:space="preserve">
+    <value>{0} / {1}</value>
   </data>
-  <data name="DetailInfoFormatNoDimensions" xml:space="preserve">
-    <value>{0} · {1}</value>
+  <data name="DetailPreviousButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Previous screenshot</value>
+  </data>
+  <data name="DetailPreviousButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Previous screenshot</value>
+  </data>
+  <data name="DetailNextButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Next screenshot</value>
+  </data>
+  <data name="DetailNextButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Next screenshot</value>
+  </data>
+  <data name="DetailZoomButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="DetailZoomFit" xml:space="preserve">
+    <value>Fit to window</value>
+  </data>
+  <data name="DetailZoomPercent" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="DetailInfoToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Information panel</value>
+  </data>
+  <data name="DetailInfoToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Information panel</value>
+  </data>
+  <data name="DetailFilmstrip.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Screenshots in this list</value>
+  </data>
+  <data name="DetailFolder.Text" xml:space="preserve">
+    <value>Folder</value>
   </data>
   <data name="DetailDimensions" xml:space="preserve">
     <value>{0} × {1} px</value>

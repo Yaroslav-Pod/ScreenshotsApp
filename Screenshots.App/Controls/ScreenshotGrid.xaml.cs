@@ -596,6 +596,33 @@ public sealed partial class ScreenshotGrid : UserControl
     private void Open(ScreenshotItem item) => ItemOpened?.Invoke(this, item.Id);
 
     /// <summary>
+    /// Selects the tile of the view model's <see cref="ScreenshotListViewModel.SelectedId"/> in the grid and scrolls it
+    /// into view when its element exists, for when the page comes back from Detail (which may have ended on another
+    /// screenshot than the one opened). A tile that is not realized is not scrolled to: the grid's
+    /// <c>StartBringItemIntoView</c> throws for it, so the view stays where it was left.
+    /// </summary>
+    public void ShowViewed()
+    {
+        var index = ViewModel.SelectedId is { } id ? ViewModel.IndexOf(id) : -1;
+        if (index < 0)
+        {
+            return;
+        }
+
+        Tiles.Select(index);
+
+        // After the layout pass of the page that is coming back, when the elements are in the tree again.
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            if (Tiles.ScrollView?.Content is ItemsRepeater repeater
+                && repeater.TryGetElement(index) is FrameworkElement { IsLoaded: true } element)
+            {
+                element.StartBringIntoView();
+            }
+        });
+    }
+
+    /// <summary>
     /// Puts the keyboard focus back on a tile, for when the page comes back from Detail: the focus was lost with the page
     /// that left. It goes to the selected tile (or the first visible one) once the layout is in place.
     /// </summary>

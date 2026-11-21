@@ -31,8 +31,9 @@ public sealed partial class GalleryPage : Page
         TileGrid.Title = new ResourceLoader().GetString("GalleryTitleText");
 
         // A double click or Enter on a tile opens it.
-        TileGrid.ItemOpened += (_, id) => Frame.Navigate(typeof(DetailPage), id, new DrillInNavigationTransitionInfo());
-
+        // Detail gets the list as it is on screen, so it can walk through it.
+        TileGrid.ItemOpened += (_, id) =>
+            Frame.Navigate(typeof(DetailPage), ViewModel.CreateDetailRequest(id), new DrillInNavigationTransitionInfo());
     }
 
     private void OpenSettings_Click(object sender, RoutedEventArgs e) =>
@@ -50,9 +51,10 @@ public sealed partial class GalleryPage : Page
         TileGrid.ClaimBoxHeight();
 
         // Coming back from Detail the page is the cached one, but the keyboard focus was lost with the page that
-        // left. It goes back to the selected tile (or the first visible one) once the layout is in place.
+        // left. The tile Detail ended on is selected, then the focus goes to it once the layout is in place.
         if (e.NavigationMode == NavigationMode.Back)
         {
+            TileGrid.ShowViewed();
             TileGrid.FocusTile();
         }
     }

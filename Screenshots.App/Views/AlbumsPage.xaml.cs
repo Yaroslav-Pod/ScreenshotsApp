@@ -94,7 +94,9 @@ public sealed partial class AlbumsPage : Page
         TileGrid.Title = ViewModel.SelectedName;
 
         // A double click or Enter on a tile opens it.
-        TileGrid.ItemOpened += (_, id) => Frame.Navigate(typeof(DetailPage), id, new DrillInNavigationTransitionInfo());
+        // Detail gets the list as it is on screen, so it can walk through it.
+        TileGrid.ItemOpened += (_, id) =>
+            Frame.Navigate(typeof(DetailPage), GridViewModel.CreateDetailRequest(id), new DrillInNavigationTransitionInfo());
 
         // The page is cached, so these run also while it is not shown (the user is on Gallery or Detail, or the watcher
         // changed the albums). The tree is only touched when the page is shown and loaded; the next visit catches up.
@@ -133,9 +135,10 @@ public sealed partial class AlbumsPage : Page
         TileGrid.ClaimBoxHeight();
 
         // Coming back from Detail the page is the cached one, but the keyboard focus was lost with the page that
-        // left. It goes back to the selected tile (or the first visible one) once the layout is in place.
+        // left. The tile Detail ended on is selected, then the focus goes to it once the layout is in place.
         if (e.NavigationMode == NavigationMode.Back)
         {
+            TileGrid.ShowViewed();
             TileGrid.FocusTile();
         }
     }

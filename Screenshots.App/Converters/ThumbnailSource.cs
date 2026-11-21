@@ -62,6 +62,26 @@ public static class ThumbnailSource
         return image;
     }
 
+    /// <summary>
+    /// A filmstrip tile's picture: the thumbnail decoded at 256 px wide, enough for a 96 DIP tile at 200 % scale, so a
+    /// strip of many tiles stays light. Null while the thumbnail is not made yet (the tile shows its grey background).
+    /// </summary>
+    /// <param name="path">The thumbnail file, or null while it is not made yet.</param>
+    /// <param name="revision">Not used for the picture; a changed number makes x:Bind call this again.</param>
+    public static ImageSource? Small(string? path, int revision)
+    {
+        if (path is null)
+        {
+            return null;
+        }
+
+        return new BitmapImage(new Uri(path))
+        {
+            DecodePixelWidth = 256,
+            CreateOptions = BitmapCreateOptions.IgnoreImageCache,
+        };
+    }
+
     /// <param name="path">The thumbnail file, or null while it is not made yet.</param>
     /// <param name="revision">Not used for the picture; a changed number makes x:Bind call this again.</param>
     public static ImageSource? FromPath(string? path, int revision)

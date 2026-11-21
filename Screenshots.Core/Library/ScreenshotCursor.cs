@@ -66,10 +66,13 @@ public sealed class ScreenshotCursor
     public bool HasNext => FindAfter() >= 0;
 
     /// <summary>Moves to the nearest earlier id that is still there. False (and no move) when there is none.</summary>
-    public bool Previous() => MoveTo(FindBefore());
+    public bool Previous() => MoveToIndex(FindBefore());
 
     /// <summary>Moves to the nearest later id that is still there. False (and no move) when there is none.</summary>
-    public bool Next() => MoveTo(FindAfter());
+    public bool Next() => MoveToIndex(FindAfter());
+
+    /// <summary>Moves straight to this id. False (and no move) when it is not in the snapshot or has been removed.</summary>
+    public bool MoveTo(long id) => !_gone.Contains(id) && MoveToIndex(Array.IndexOf(_ids, id));
 
     /// <summary>Marks these ids as no longer in the library. An id that is not in the snapshot is ignored.</summary>
     public void Remove(IEnumerable<long> goneIds)
@@ -109,7 +112,7 @@ public sealed class ScreenshotCursor
         return -1;
     }
 
-    private bool MoveTo(int index)
+    private bool MoveToIndex(int index)
     {
         if (index < 0)
         {

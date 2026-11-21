@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -9,6 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.ApplicationModel.Resources;
+using Screenshots.App.Services;
 using Screenshots.Core.Library;
 using Screenshots.Core.Pipeline;
 using Windows.ApplicationModel.DataTransfer;
@@ -16,42 +18,73 @@ using Windows.ApplicationModel.DataTransfer;
 namespace Screenshots.App.ViewModels;
 
 /// <summary>
-/// State and commands of the Detail page for one screenshot. A new instance is made for every visit;
+/// State and commands of the Detail page. It shows one screenshot of the list the page was opened from and walks that
+/// list (previous, next, a click in the filmstrip) without leaving the page. A new instance is made for every visit;
 /// <see cref="Attach"/> starts it and <see cref="Detach"/> must be called when the page is left.
 /// </summary>
 public sealed partial class DetailViewModel : ObservableObject
 {
+    // How long a screenshot must stay shown before its full picture is decoded, so holding an arrow key does not
+    // decode every screenshot it passes. The thumbnail and the facts show at once.
+    private static readonly TimeSpan PictureDelay = TimeSpan.FromMilliseconds(150);
+
     private readonly ScreenshotDetailService _details;
     private readonly IndexingService _indexing;
+    private readonly LibraryService _library;
+    private readonly AlbumsViewModel _albumsViewModel;
+    private readonly AppSettings _settings;
     private readonly ResourceLoader _strings = new();
     private readonly FileSizeFormats _sizeFormats;
     private readonly SynchronizationContext? _uiContext = SynchronizationContext.Current;
 
+    // The list the page was opened from: the tiles as given, the walk through their ids, and the ids that left the
+    // library since (they stay in the tiles but are skipped everywhere).
+    private DetailRequest? _request;
+    private IReadOnlyList<ScreenshotItem> _allItems = [];
+    private Dictionary<long, ScreenshotItem> _itemsById = [];
+    private ScreenshotCursor _cursor = new([], 0);
+    private readonly HashSet<long> _removed = [];
+    private IReadOnlyList<AlbumOption> _albums = [];
+
+    // The screenshot shown, as last read. Null while nothing is shown.
+    private LibraryScreenshot? _current;
+
+    // The id shown; the background thread reads it, so it is kept apart from the cursor.
     private long _id;
+
+    // +1 after next, -1 after previous: where to go on when the target turns out not to exist any more. 0 otherwise.
+    private int _direction;
     private bool _detached;
 
-    // Counts loads, so the answer of an older one never overwrites a newer one.
+    // Count loads and switches, so the answer of an older one never overwrites a newer one.
     private int _loadNumber;
+    private int _switchNumber;
 
-    public DetailViewModel(ScreenshotDetailService details, IndexingService indexing)
+    public DetailViewModel(
+        ScreenshotDetailService details,
+        IndexingService indexing,
+        LibraryService library,
+        AlbumsViewModel albums,
+        AppSettings settings)
     {
         _details = details;
         _indexing = indexing;
+        _library = library;
+        _albumsViewModel = albums;
+        _settings = settings;
         _sizeFormats = new FileSizeFormats(
             _strings.GetString("FileSizeBytes"),
             _strings.GetString("FileSizeKilobytes"),
             _strings.GetString("FileSizeMegabytes"));
     }
 
-    /// <summary>True until the first answer arrives.</summary>
+    /// <summary>A screenshot is shown (the page content is visible).</summary>
     [ObservableProperty]
-    public partial bool IsLoading { get; private set; }
-
-    /// <summary>The screenshot exists in the library; the page content is shown.</summary>
-    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanZoom))]
+    [NotifyPropertyChangedFor(nameof(IsPanelVisible))]
     public partial bool IsFound { get; private set; }
 
-    /// <summary>The id is not in the library (any more).</summary>
+    /// <summary>The current screenshot is not in the library (any more).</summary>
     [ObservableProperty]
     public partial bool IsNotFound { get; private set; }
 
@@ -61,30 +94,84 @@ public sealed partial class DetailViewModel : ObservableObject
     [ObservableProperty]
     public partial string FolderPath { get; private set; } = string.Empty;
 
-    /// <summary>Size, modified date and dimensions on one line.</summary>
     [ObservableProperty]
-    public partial string InfoText { get; private set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(HasAlbum))]
+    public partial string AlbumName { get; private set; } = string.Empty;
 
-    /// <summary>The screenshot file, or null when it is not on the disk.</summary>
+    public bool HasAlbum => AlbumName.Length > 0;
+
     [ObservableProperty]
+    public partial string SizeText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasResolution))]
+    public partial string ResolutionText { get; private set; } = string.Empty;
+
+    public bool HasResolution => ResolutionText.Length > 0;
+
+    [ObservableProperty]
+    public partial string CreatedText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ModifiedText { get; private set; } = string.Empty;
+
+    /// <summary>"3 / 24": the place among the screenshots still there. Empty while the current one is gone.</summary>
+    [ObservableProperty]
+    public partial string PositionText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PreviousCommand))]
+    public partial bool CanGoPrevious { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(NextCommand))]
+    public partial bool CanGoNext { get; private set; }
+
+    /// <summary>The screenshots of the list that are still there, in order: what the filmstrip shows. Replaced as a whole.</summary>
+    public IReadOnlyList<ScreenshotItem> Strip { get; private set; } = [];
+
+    /// <summary>The index of the current screenshot in <see cref="Strip"/>, or -1 while it is gone.</summary>
+    [ObservableProperty]
+    public partial int Index { get; private set; } = -1;
+
+    /// <summary>The id of the screenshot shown now. The page listens to it to start every screenshot at Fit.</summary>
+    [ObservableProperty]
+    public partial long CurrentId { get; private set; }
+
+    /// <summary>The screenshot file, or null while it is not requested yet or is not on the disk.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanZoom))]
     public partial string? ImagePath { get; private set; }
 
-    /// <summary>Pixel width of the image for the decoder, 0 while the metadata is not there yet.</summary>
+    /// <summary>Pixel width for the decoder, 0 while the metadata is not there yet. Set together with <see cref="ImagePath"/>.</summary>
     [ObservableProperty]
     public partial int ImageWidth { get; private set; }
+
+    /// <summary>Pixel width of the screenshot from the metadata, 0 while unknown. The page sizes the picture with it.</summary>
+    [ObservableProperty]
+    public partial int PixelWidth { get; private set; }
+
+    /// <summary>Pixel height of the screenshot from the metadata, 0 while unknown.</summary>
+    [ObservableProperty]
+    public partial int PixelHeight { get; private set; }
 
     /// <summary>The small picture shown at once while the full one decodes.</summary>
     [ObservableProperty]
     public partial string? ThumbnailPath { get; private set; }
 
-    /// <summary>True from the moment the full picture is requested until it opened or failed.</summary>
+    /// <summary>True from the moment the screenshot is shown until its full picture opened or failed.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanZoom))]
     public partial bool IsImagePending { get; private set; }
 
     /// <summary>Why the picture cannot be shown, or empty.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasImageMessage))]
+    [NotifyPropertyChangedFor(nameof(CanZoom))]
     public partial string ImageMessage { get; private set; } = string.Empty;
+
+    /// <summary>The full picture is on screen, so zooming means something.</summary>
+    public bool CanZoom => IsFound && ImagePath is not null && !IsImagePending && ImageMessage.Length == 0;
 
     /// <summary>The recognized lines, one per row, in reading order.</summary>
     [ObservableProperty]
@@ -116,24 +203,80 @@ public sealed partial class DetailViewModel : ObservableObject
 
     public bool HasImageMessage => ImageMessage.Length > 0;
 
-    /// <summary>Starts showing the screenshot and follows the background work until <see cref="Detach"/>.</summary>
-    public void Attach(long id)
+    /// <summary>The user's choice to show the right panel; kept across restarts, apart from the gallery's panel.</summary>
+    public bool IsPanelOpen
     {
-        _id = id;
+        get => _settings.DetailPanelOpen;
+        set
+        {
+            if (_settings.DetailPanelOpen == value)
+            {
+                return;
+            }
+
+            _settings.DetailPanelOpen = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsPanelVisible));
+        }
+    }
+
+    /// <summary>The panel is open and there is a screenshot to describe.</summary>
+    public bool IsPanelVisible => IsPanelOpen && IsFound;
+
+    /// <summary>
+    /// Starts showing the screenshot the request names and follows the background work and the library until
+    /// <see cref="Detach"/>. Without a request there is nothing to show but the "not in the library" message.
+    /// </summary>
+    public void Attach(DetailRequest? request)
+    {
+        _request = request;
         _detached = false;
+        _albums = request?.Albums ?? [];
+        _allItems = request?.Items ?? [];
+        _itemsById = new Dictionary<long, ScreenshotItem>(_allItems.Count);
+        foreach (var item in _allItems)
+        {
+            _itemsById.TryAdd(item.Id, item);
+        }
+
+        _removed.Clear();
+        _cursor = new ScreenshotCursor([.. _allItems.Select(item => item.Id)], request?.OpenedId ?? 0);
+
         _indexing.StatusChanged += OnIndexingStatusChanged;
-        IsLoading = true;
-        _ = LoadAsync();
+        _albumsViewModel.LibraryChanged += OnLibraryChanged;
+
+        RebuildStrip();
+        Show(delayPicture: false);
     }
 
     /// <summary>
-    /// Stops following the background work. <see cref="IndexingService"/> lives for the whole run and holds
-    /// every handler added to it, so without this the page's ViewModel would stay in memory and keep reloading.
+    /// Stops following the background work and the library, and tells the list which screenshot was shown last.
+    /// <see cref="IndexingService"/> lives for the whole run and holds every handler added to it, so without this the
+    /// page's ViewModel would stay in memory and keep reloading.
     /// </summary>
     public void Detach()
     {
         _detached = true;
         _indexing.StatusChanged -= OnIndexingStatusChanged;
+        _albumsViewModel.LibraryChanged -= OnLibraryChanged;
+
+        _request?.Viewed(_cursor.Current);
+        _request = null;
+    }
+
+    /// <summary>Shows the screenshot at this place of <see cref="Strip"/>; called by the page when a filmstrip tile is chosen.</summary>
+    public void GoTo(int index)
+    {
+        if (index < 0 || index >= Strip.Count || index == Index)
+        {
+            return;
+        }
+
+        _direction = index > Index ? 1 : -1;
+        if (_cursor.MoveTo(Strip[index].Id))
+        {
+            Show(delayPicture: true);
+        }
     }
 
     /// <summary>The picture file could not be decoded; called by the page from the image's failure event.</summary>
@@ -145,6 +288,139 @@ public sealed partial class DetailViewModel : ObservableObject
 
     /// <summary>The picture is on screen; called by the page from the image's opened event.</summary>
     public void ReportImageOpened() => IsImagePending = false;
+
+    [RelayCommand(CanExecute = nameof(CanGoPrevious))]
+    private void Previous()
+    {
+        _direction = -1;
+        if (_cursor.Previous())
+        {
+            Show(delayPicture: true);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoNext))]
+    private void Next()
+    {
+        _direction = 1;
+        if (_cursor.Next())
+        {
+            Show(delayPicture: true);
+        }
+    }
+
+    // Shows the cursor's screenshot: the facts and the thumbnail from its tile at once, the full picture after a short
+    // rest, the text when its read comes back.
+    private void Show(bool delayPicture)
+    {
+        var number = ++_switchNumber;
+        _id = _cursor.Current;
+        CurrentId = _id;
+        UpdateNavigation();
+
+        LinesText = string.Empty;
+        StateMessage = string.Empty;
+        IsStateVisible = false;
+        CopyNote = string.Empty;
+        ImageMessage = string.Empty;
+        ImageWidth = 0;
+        ImagePath = null;
+
+        if (_cursor.IsCurrentGone || !_itemsById.TryGetValue(_cursor.Current, out var item))
+        {
+            ShowNotFound();
+            return;
+        }
+
+        IsNotFound = false;
+        IsFound = true;
+        IsImagePending = true;
+        ShowFacts(item.Source);
+        _ = ShowPictureAsync(number, delayPicture);
+        _ = LoadAsync();
+    }
+
+    private void ShowNotFound()
+    {
+        IsFound = false;
+        IsNotFound = true;
+        IsImagePending = false;
+        ImagePath = null;
+        _current = null;
+    }
+
+    private void ShowFacts(LibraryScreenshot screenshot)
+    {
+        _current = screenshot;
+        var facts = ScreenshotFacts.From(screenshot, _albums, _sizeFormats, _strings.GetString("DetailDimensions"));
+        FileName = facts.FileName;
+        AlbumName = facts.AlbumName;
+        FolderPath = facts.FolderPath;
+        SizeText = facts.SizeText;
+        ResolutionText = facts.ResolutionText;
+        CreatedText = facts.CreatedText;
+        ModifiedText = facts.ModifiedText;
+        ThumbnailPath = screenshot.ThumbnailPath;
+        PixelWidth = screenshot.Width ?? 0;
+        PixelHeight = screenshot.Height ?? 0;
+    }
+
+    // Asks for the full picture once the screenshot has stayed shown for the delay and the file is on the disk. The
+    // width goes first: the picture is built when the path changes and needs the width by then.
+    private async Task ShowPictureAsync(int number, bool delay)
+    {
+        if (delay)
+        {
+            await Task.Delay(PictureDelay);
+        }
+
+        if (_detached || number != _switchNumber || _current?.Path is not { } path)
+        {
+            return;
+        }
+
+        var exists = await Task.Run(() => File.Exists(path));
+        if (_detached || number != _switchNumber)
+        {
+            return;
+        }
+
+        if (exists)
+        {
+            ImageWidth = PixelWidth;
+            ImagePath = path;
+        }
+        else
+        {
+            IsImagePending = false;
+            ImageMessage = _strings.GetString("DetailFileMissing");
+        }
+    }
+
+    private void UpdateNavigation()
+    {
+        PositionText = _cursor.IsCurrentGone
+            ? string.Empty
+            : string.Format(CultureInfo.CurrentCulture, _strings.GetString("DetailPositionText"), _cursor.Position, _cursor.Count);
+        CanGoPrevious = _cursor.HasPrevious;
+        CanGoNext = _cursor.HasNext;
+        Index = _cursor.IsCurrentGone ? -1 : _cursor.Position - 1;
+    }
+
+    private void RebuildStrip()
+    {
+        Strip = [.. _allItems.Where(item => !_removed.Contains(item.Id))];
+        OnPropertyChanged(nameof(Strip));
+    }
+
+    // These ids left the library: skipped by previous and next, and gone from the filmstrip and the position.
+    private void RemoveFromList(IReadOnlyCollection<long> ids)
+    {
+        _removed.UnionWith(ids);
+        _cursor.Remove(ids);
+        RebuildStrip();
+        UpdateNavigation();
+    }
 
     // Raised on the background thread after every finished screenshot.
     private void OnIndexingStatusChanged(object? sender, IndexingStatus status)
@@ -167,9 +443,59 @@ public sealed partial class DetailViewModel : ObservableObject
     private void ReloadAfterBackgroundWork()
     {
         // A post made before Detach can still arrive after it.
-        if (!_detached)
+        if (!_detached && !_cursor.IsCurrentGone)
         {
             _ = LoadAsync();
+        }
+    }
+
+    // Raised on the UI thread when an album was added or removed or a scan found changes.
+    private void OnLibraryChanged(object? sender, EventArgs e)
+    {
+        if (!_detached)
+        {
+            _ = DropRemovedAsync();
+        }
+    }
+
+    // Asks the library which screenshots of the list are still there, in one read, and drops the others.
+    private async Task DropRemovedAsync()
+    {
+        try
+        {
+            long[] ids = [.. _allItems.Select(item => item.Id).Where(id => !_removed.Contains(id))];
+            if (ids.Length == 0)
+            {
+                return;
+            }
+
+            // The database drivers finish "async" calls synchronously, so the read goes through Task.Run.
+            var found = await Task.Run(() => _library.GetExistingIdsAsync(ids));
+            if (_detached)
+            {
+                return;
+            }
+
+            var gone = ids.Where(id => !found.Contains(id)).ToList();
+            if (gone.Count == 0)
+            {
+                return;
+            }
+
+            var currentWasThere = !_cursor.IsCurrentGone;
+            RemoveFromList(gone);
+            if (currentWasThere && _cursor.IsCurrentGone)
+            {
+                ShowNotFound();
+            }
+        }
+        catch (Exception ex)
+        {
+            // Fire-and-forget from an event: nobody awaits this, so the failure is shown instead of lost.
+            if (!_detached)
+            {
+                ShowError(string.Format(CultureInfo.CurrentCulture, _strings.GetString("DetailLoadFailed"), ex.Message));
+            }
         }
     }
 
@@ -182,18 +508,14 @@ public sealed partial class DetailViewModel : ObservableObject
             var id = _id;
 
             // The database drivers finish "async" calls synchronously, so the read goes through Task.Run.
-            var (detail, fileExists) = await Task.Run(async () =>
-            {
-                var found = await _details.GetDetailAsync(id);
-                return (found, found is not null && File.Exists(found.Screenshot.Path));
-            });
+            var detail = await Task.Run(() => _details.GetDetailAsync(id));
 
             if (_detached || number != _loadNumber)
             {
                 return;
             }
 
-            Apply(detail, fileExists);
+            Apply(id, detail);
         }
         catch (Exception ex)
         {
@@ -202,44 +524,20 @@ public sealed partial class DetailViewModel : ObservableObject
                 ShowError(string.Format(CultureInfo.CurrentCulture, _strings.GetString("DetailLoadFailed"), ex.Message));
             }
         }
-        finally
-        {
-            if (number == _loadNumber)
-            {
-                IsLoading = false;
-            }
-        }
     }
 
-    private void Apply(ScreenshotDetail? detail, bool fileExists)
+    private void Apply(long id, ScreenshotDetail? detail)
     {
         if (detail is null)
         {
-            IsFound = false;
-            IsNotFound = true;
+            ContinueWalkAfterMissing(id);
             return;
         }
 
-        var screenshot = detail.Screenshot;
+        _direction = 0;
         IsNotFound = false;
         IsFound = true;
-
-        FileName = Path.GetFileName(screenshot.Path);
-        FolderPath = Path.GetDirectoryName(screenshot.Path) ?? string.Empty;
-        InfoText = BuildInfoText(screenshot);
-        ThumbnailPath = screenshot.ThumbnailPath;
-
-        // A reload keeps the same picture: the source is only replaced when the file path changes, so the
-        // image is not decoded again (and the spinner not shown again) because the OCR finished.
-        var imagePath = fileExists ? screenshot.Path : null;
-        if (imagePath != ImagePath)
-        {
-            // The width goes first: the picture is built when the path changes and needs the width by then.
-            ImageWidth = screenshot.Width ?? 0;
-            ImagePath = imagePath;
-            IsImagePending = imagePath is not null;
-            ImageMessage = imagePath is null ? _strings.GetString("DetailFileMissing") : string.Empty;
-        }
+        ShowFacts(detail.Screenshot);
 
         LinesText = string.Join(Environment.NewLine, detail.Lines.Select(line => line.Text));
         StateMessage = detail.Text switch
@@ -259,19 +557,28 @@ public sealed partial class DetailViewModel : ObservableObject
         IsStateVisible = detail.Text != TextState.Read;
     }
 
-    private string BuildInfoText(LibraryScreenshot screenshot)
+    // The screenshot is not in the library any more. When the user was walking, the walk goes on in the same direction;
+    // otherwise (opened, or reloaded) the "not in the library" message shows.
+    private void ContinueWalkAfterMissing(long id)
     {
-        var size = _sizeFormats.Format(screenshot.Size);
-        var modified = screenshot.ModifiedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+        RemoveFromList([id]);
 
-        return screenshot is { Width: { } width, Height: { } height }
-            ? string.Format(
-                CultureInfo.CurrentCulture,
-                _strings.GetString("DetailInfoFormat"),
-                size,
-                modified,
-                string.Format(CultureInfo.CurrentCulture, _strings.GetString("DetailDimensions"), width, height))
-            : string.Format(CultureInfo.CurrentCulture, _strings.GetString("DetailInfoFormatNoDimensions"), size, modified);
+        var moved = _direction switch
+        {
+            > 0 => _cursor.Next(),
+            < 0 => _cursor.Previous(),
+            _ => false,
+        };
+
+        if (moved)
+        {
+            Show(delayPicture: true);
+        }
+        else
+        {
+            _direction = 0;
+            ShowNotFound();
+        }
     }
 
     [RelayCommand(CanExecute = nameof(HasText))]
@@ -307,7 +614,7 @@ public sealed partial class DetailViewModel : ObservableObject
     {
         try
         {
-            var path = ImagePath;
+            var path = _current?.Path;
             string arguments;
             if (path is not null && File.Exists(path))
             {

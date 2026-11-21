@@ -21,6 +21,8 @@ public sealed class AppSettings
 
     private const string InfoPanelOpenKey = "InfoPanelOpen";
 
+    private const string DetailPanelOpenKey = "DetailPanelOpen";
+
     private const string AlbumsColumnWidthKey = "AlbumsColumnWidth";
 
     private const string AlbumsColumnCollapsedKey = "AlbumsColumnCollapsed";
@@ -84,6 +86,16 @@ public sealed class AppSettings
     {
         get => _values.Values[InfoPanelOpenKey] is not false;
         set => _values.Values[InfoPanelOpenKey] = value;
+    }
+
+    /// <summary>
+    /// True when the Detail page's right panel is open. It is separate from <see cref="InfoPanelOpen"/>: in Detail the panel
+    /// holds the recognized text, so closing the gallery's optional panel must not hide it. Open until the user closes it.
+    /// </summary>
+    public bool DetailPanelOpen
+    {
+        get => _values.Values[DetailPanelOpenKey] is not false;
+        set => _values.Values[DetailPanelOpenKey] = value;
     }
 
     /// <summary>True when the user paused the background work; it stays paused after a restart.</summary>
