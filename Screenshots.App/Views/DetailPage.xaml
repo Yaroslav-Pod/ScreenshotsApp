@@ -217,9 +217,21 @@
                                             <ScalarTransition />
                                         </Image.OpacityTransition>
                                     </Image>
+
+                                    <!-- In a search: a box round every line with a found word. The canvas is the size of the
+                                         picture in its own pixels, so a box is placed with the pixel numbers of the OCR line,
+                                         and the Viewbox scales the whole canvas to the picture, whatever its size or zoom. -->
+                                    <Viewbox IsHitTestVisible="False" Stretch="Fill">
+                                        <Canvas x:Name="BoxCanvas" />
+                                    </Viewbox>
                                 </Grid>
                             </Grid>
                         </ScrollView>
+                        <!-- Never shown: the boxes take their colour from its fill, so it follows the theme. -->
+                        <Rectangle
+                            x:Name="BoxBrushSource"
+                            Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                            Visibility="Collapsed" />
                         <ProgressRing
                             x:Uid="DetailImageRing"
                             Width="32"

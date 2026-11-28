@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.ApplicationModel.Resources;
 using Screenshots.App.Services;
+using Screenshots.Core.Abstractions;
 using Screenshots.Core.Library;
 using Screenshots.Core.Pipeline;
 using Screenshots.Core.Search;
@@ -214,6 +215,13 @@ public sealed partial class DetailViewModel : ObservableObject
     [ObservableProperty]
     public partial DisplayedText Displayed { get; private set; } = DisplayedText.Empty;
 
+    /// <summary>
+    /// The boxes of the OCR lines that have a found word, in pixels of the original image (the space of
+    /// <see cref="PixelWidth"/> and <see cref="PixelHeight"/>). Empty outside a search and while the text is not read.
+    /// </summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<PixelRect> MatchBoxes { get; private set; } = [];
+
     /// <summary>The group the shown screenshot is in for the search the list was made with ("All words"); empty outside a search.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMatch))]
@@ -356,6 +364,7 @@ public sealed partial class DetailViewModel : ObservableObject
 
         LinesText = string.Empty;
         Displayed = DisplayedText.Empty;
+        MatchBoxes = [];
         MatchLabel = string.Empty;
         MatchPercent = string.Empty;
         StateMessage = string.Empty;
@@ -582,6 +591,7 @@ public sealed partial class DetailViewModel : ObservableObject
 
         LinesText = string.Join(Environment.NewLine, detail.Lines.Select(line => line.Text));
         Displayed = DisplayedText.From(detail.Lines, found);
+        MatchBoxes = BoxesOf(detail, found);
         StateMessage = detail.Text switch
         {
             TextState.NotReadYet => _strings.GetString("DetailStateNotReadYet"),
@@ -597,6 +607,18 @@ public sealed partial class DetailViewModel : ObservableObject
             _ => InfoBarSeverity.Informational,
         };
         IsStateVisible = detail.Text != TextState.Read;
+    }
+
+    // The boxes of the lines with a found word. The found text and the detail are two reads; when the lines changed between
+    // them (a new OCR result), the line numbers of one do not fit the other, so no box is drawn rather than one on the wrong line.
+    private static IReadOnlyList<PixelRect> BoxesOf(ScreenshotDetail detail, FoundText? found)
+    {
+        if (found is null || found.Text != string.Join('\n', detail.Lines.Select(line => line.Text)))
+        {
+            return [];
+        }
+
+        return [.. found.Lines.Select(line => detail.Lines[line].Box)];
     }
 
     // The screenshot is not in the library any more. When the user was walking, the walk goes on in the same direction;

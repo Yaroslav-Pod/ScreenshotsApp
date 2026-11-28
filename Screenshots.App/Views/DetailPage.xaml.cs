@@ -36,6 +36,7 @@ public sealed partial class DetailPage : Page
         };
 
         InitializeZoom();
+        InitializeBoxes();
         InitializeFilmstrip();
     }
 
