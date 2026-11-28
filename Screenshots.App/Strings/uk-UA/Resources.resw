@@ -519,6 +519,9 @@
   <data name="SearchNoResultsTip2.Text" xml:space="preserve">
     <value>Спробуйте менше слів.</value>
   </data>
+  <data name="SearchNoResultsTip3.Text" xml:space="preserve">
+    <value>Візьміть слова в лапки, щоб знайти точну фразу.</value>
+  </data>
   <data name="SearchNoResultsClear.Content" xml:space="preserve">
     <value>Очистити пошук</value>
   </data>

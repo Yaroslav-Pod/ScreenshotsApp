@@ -16,8 +16,12 @@ namespace Screenshots.App.ViewModels;
 /// <param name="Viewed">
 /// Called once when Detail is left, with the id of the screenshot last shown, so the list can select it again.
 /// </param>
+/// <param name="SearchText">
+/// What the list was searched with, or null for a normal list. In a search, Detail marks the found words in each text.
+/// </param>
 public sealed record DetailRequest(
     IReadOnlyList<ScreenshotItem> Items,
     long OpenedId,
     IReadOnlyList<AlbumOption> Albums,
-    Action<long> Viewed);
+    Action<long> Viewed,
+    string? SearchText = null);

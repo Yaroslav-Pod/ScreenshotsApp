@@ -519,6 +519,9 @@
   <data name="SearchNoResultsTip2.Text" xml:space="preserve">
     <value>Try fewer words.</value>
   </data>
+  <data name="SearchNoResultsTip3.Text" xml:space="preserve">
+    <value>Put words in quotes to find an exact phrase.</value>
+  </data>
   <data name="SearchNoResultsClear.Content" xml:space="preserve">
     <value>Clear search</value>
   </data>

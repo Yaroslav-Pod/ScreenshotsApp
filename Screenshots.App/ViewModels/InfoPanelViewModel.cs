@@ -11,6 +11,7 @@ using Microsoft.Windows.ApplicationModel.Resources;
 using Screenshots.App.Services;
 using Screenshots.Core.Library;
 using Screenshots.Core.Pipeline;
+using Screenshots.Core.Search;
 
 namespace Screenshots.App.ViewModels;
 
@@ -26,6 +27,7 @@ public sealed partial class InfoPanelViewModel : ObservableObject
     private static readonly TimeSpan LoadDelay = TimeSpan.FromMilliseconds(120);
 
     private readonly ScreenshotDetailService _details;
+    private readonly SearchService _search;
     private readonly IndexingService _indexing;
     private readonly FileSizeFormats _sizeFormats;
     private readonly Func<IReadOnlyList<AlbumOption>> _albums;
@@ -42,11 +44,13 @@ public sealed partial class InfoPanelViewModel : ObservableObject
 
     public InfoPanelViewModel(
         ScreenshotDetailService details,
+        SearchService search,
         IndexingService indexing,
         FileSizeFormats sizeFormats,
         Func<IReadOnlyList<AlbumOption>> albums)
     {
         _details = details;
+        _search = search;
         _indexing = indexing;
         _sizeFormats = sizeFormats;
         _albums = albums;
@@ -130,6 +134,19 @@ public sealed partial class InfoPanelViewModel : ObservableObject
     public partial string LinesText { get; private set; } = string.Empty;
 
     public bool HasText => LinesText.Length > 0;
+
+    /// <summary>
+    /// The text the panel shows, with the words of the search on screen marked. <see cref="LinesText"/> stays the plain text
+    /// the copy button copies (it uses the system's line break, this one a single "\n" so a place is one char per break).
+    /// </summary>
+    [ObservableProperty]
+    public partial DisplayedText Displayed { get; private set; } = DisplayedText.Empty;
+
+    /// <summary>
+    /// The text the list on screen was searched with (as given to the search), or null outside a search. Set by the list
+    /// before it selects a tile; the next text read uses it to find the words to mark.
+    /// </summary>
+    public string? SearchText { get; set; }
 
     /// <summary>True while the text of the selected screenshot is being read for the first time.</summary>
     [ObservableProperty]
@@ -233,6 +250,7 @@ public sealed partial class InfoPanelViewModel : ObservableObject
     private void ClearText()
     {
         LinesText = string.Empty;
+        Displayed = DisplayedText.Empty;
         TextLabel = string.Empty;
         IsStateVisible = false;
         StateMessage = string.Empty;
@@ -254,6 +272,7 @@ public sealed partial class InfoPanelViewModel : ObservableObject
         var cancellation = new CancellationTokenSource();
         _loadCancellation = cancellation;
         var token = cancellation.Token;
+        var searchText = SearchText;
         if (showLoading)
         {
             IsTextLoading = true;
@@ -266,11 +285,19 @@ public sealed partial class InfoPanelViewModel : ObservableObject
                 await Task.Delay(LoadDelay, token);
             }
 
-            // The database drivers finish "async" calls synchronously, so the read goes through Task.Run.
-            var detail = await Task.Run(() => _details.GetDetailAsync(id, token), token);
+            // The database drivers finish "async" calls synchronously, so the read goes through Task.Run. In a search the
+            // words to mark are found in the same trip, for this one screenshot.
+            var (detail, found) = await Task.Run(
+                async () =>
+                {
+                    var read = await _details.GetDetailAsync(id, token);
+                    var marks = searchText is null ? null : await _search.FindFoundTextAsync(searchText, id, token);
+                    return (read, marks);
+                },
+                token);
             if (number == _loadNumber)
             {
-                Apply(detail);
+                Apply(detail, found);
             }
         }
         catch (OperationCanceledException)
@@ -296,7 +323,7 @@ public sealed partial class InfoPanelViewModel : ObservableObject
         }
     }
 
-    private void Apply(ScreenshotDetail? detail)
+    private void Apply(ScreenshotDetail? detail, FoundText? found)
     {
         if (detail is null)
         {
@@ -307,6 +334,7 @@ public sealed partial class InfoPanelViewModel : ObservableObject
 
         ShowFacts(detail.Screenshot);
         LinesText = string.Join(Environment.NewLine, detail.Lines.Select(line => line.Text));
+        Displayed = DisplayedText.From(detail.Lines, found);
         switch (detail.Text)
         {
             case TextState.Read:
@@ -340,6 +368,7 @@ public sealed partial class InfoPanelViewModel : ObservableObject
     private void ShowState(string message, InfoBarSeverity severity, string label)
     {
         LinesText = string.Empty;
+        Displayed = DisplayedText.Empty;
         StateMessage = message;
         StateSeverity = severity;
         IsStateVisible = true;

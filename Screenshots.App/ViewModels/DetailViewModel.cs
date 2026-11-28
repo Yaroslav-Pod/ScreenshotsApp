@@ -13,6 +13,7 @@ using Microsoft.Windows.ApplicationModel.Resources;
 using Screenshots.App.Services;
 using Screenshots.Core.Library;
 using Screenshots.Core.Pipeline;
+using Screenshots.Core.Search;
 
 namespace Screenshots.App.ViewModels;
 
@@ -30,6 +31,7 @@ public sealed partial class DetailViewModel : ObservableObject
     private readonly ScreenshotDetailService _details;
     private readonly IndexingService _indexing;
     private readonly LibraryService _library;
+    private readonly SearchService _search;
     private readonly AlbumsViewModel _albumsViewModel;
     private readonly AppSettings _settings;
     private readonly ResourceLoader _strings = new();
@@ -44,6 +46,9 @@ public sealed partial class DetailViewModel : ObservableObject
     private ScreenshotCursor _cursor = new([], 0);
     private readonly HashSet<long> _removed = [];
     private IReadOnlyList<AlbumOption> _albums = [];
+
+    // What the list was searched with, or null for a normal list; the words to mark in each text are found with it.
+    private string? _searchText;
 
     // The screenshot shown, as last read. Null while nothing is shown.
     private LibraryScreenshot? _current;
@@ -63,12 +68,14 @@ public sealed partial class DetailViewModel : ObservableObject
         ScreenshotDetailService details,
         IndexingService indexing,
         LibraryService library,
+        SearchService search,
         AlbumsViewModel albums,
         AppSettings settings)
     {
         _details = details;
         _indexing = indexing;
         _library = library;
+        _search = search;
         _albumsViewModel = albums;
         _settings = settings;
         _sizeFormats = new FileSizeFormats(
@@ -200,6 +207,24 @@ public sealed partial class DetailViewModel : ObservableObject
 
     public bool HasText => LinesText.Length > 0;
 
+    /// <summary>
+    /// The text the panel shows, with the words of the search marked. <see cref="LinesText"/> stays the plain text the copy
+    /// command copies (it uses the system's line break, this one a single "\n" so a place is one char per break).
+    /// </summary>
+    [ObservableProperty]
+    public partial DisplayedText Displayed { get; private set; } = DisplayedText.Empty;
+
+    /// <summary>The group the shown screenshot is in for the search the list was made with ("All words"); empty outside a search.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMatch))]
+    public partial string MatchLabel { get; private set; } = string.Empty;
+
+    /// <summary>The percent of the shown screenshot for that search ("100%"); empty outside a search.</summary>
+    [ObservableProperty]
+    public partial string MatchPercent { get; private set; } = string.Empty;
+
+    public bool HasMatch => MatchLabel.Length > 0;
+
     public bool HasImageMessage => ImageMessage.Length > 0;
 
     /// <summary>The user's choice to show the right panel; kept across restarts, apart from the gallery's panel.</summary>
@@ -229,6 +254,7 @@ public sealed partial class DetailViewModel : ObservableObject
     public void Attach(DetailRequest? request)
     {
         _request = request;
+        _searchText = request?.SearchText;
         _detached = false;
         _albums = request?.Albums ?? [];
         _allItems = request?.Items ?? [];
@@ -329,6 +355,9 @@ public sealed partial class DetailViewModel : ObservableObject
         UpdateNavigation();
 
         LinesText = string.Empty;
+        Displayed = DisplayedText.Empty;
+        MatchLabel = string.Empty;
+        MatchPercent = string.Empty;
         StateMessage = string.Empty;
         IsStateVisible = false;
         CopyNote = string.Empty;
@@ -342,6 +371,8 @@ public sealed partial class DetailViewModel : ObservableObject
             return;
         }
 
+        MatchLabel = item.MatchLabel;
+        MatchPercent = item.MatchPercentText;
         IsNotFound = false;
         IsFound = true;
         IsImagePending = true;
@@ -509,16 +540,23 @@ public sealed partial class DetailViewModel : ObservableObject
         try
         {
             var id = _id;
+            var searchText = _searchText;
 
-            // The database drivers finish "async" calls synchronously, so the read goes through Task.Run.
-            var detail = await Task.Run(() => _details.GetDetailAsync(id));
+            // The database drivers finish "async" calls synchronously, so the read goes through Task.Run. In a search the
+            // words to mark are found in the same trip, for this one screenshot.
+            var (detail, found) = await Task.Run(async () =>
+            {
+                var read = await _details.GetDetailAsync(id);
+                var marks = searchText is null ? null : await _search.FindFoundTextAsync(searchText, id);
+                return (read, marks);
+            });
 
             if (_detached || number != _loadNumber)
             {
                 return;
             }
 
-            Apply(id, detail);
+            Apply(id, detail, found);
         }
         catch (Exception ex)
         {
@@ -529,7 +567,7 @@ public sealed partial class DetailViewModel : ObservableObject
         }
     }
 
-    private void Apply(long id, ScreenshotDetail? detail)
+    private void Apply(long id, ScreenshotDetail? detail, FoundText? found)
     {
         if (detail is null)
         {
@@ -543,6 +581,7 @@ public sealed partial class DetailViewModel : ObservableObject
         ShowFacts(detail.Screenshot);
 
         LinesText = string.Join(Environment.NewLine, detail.Lines.Select(line => line.Text));
+        Displayed = DisplayedText.From(detail.Lines, found);
         StateMessage = detail.Text switch
         {
             TextState.NotReadYet => _strings.GetString("DetailStateNotReadYet"),

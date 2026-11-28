@@ -49,6 +49,10 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
 
     // What the next read searches for (trimmed), or null for the normal list.
     private string? _appliedSearch;
+
+    // What the list on screen was searched with (as given to Core, with the space after the last word if there was one), or
+    // null when it is the normal list. The words to mark in a text are found with it.
+    private string? _shownSearchText;
     private bool _resettingSearchSort;
 
     // The wait after a keystroke, and the read in progress; a newer query cancels both.
@@ -73,7 +77,7 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
             _strings.GetString("FileSizeKilobytes"),
             _strings.GetString("FileSizeMegabytes"));
         _matchLabels = MatchLabels.Load(_strings);
-        Info = new InfoPanelViewModel(details, indexing, _sizeFormats, () => InfoAlbums) { IsOpen = settings.InfoPanelOpen };
+        Info = new InfoPanelViewModel(details, search, indexing, _sizeFormats, () => InfoAlbums) { IsOpen = settings.InfoPanelOpen };
 
         _indexing = indexing;
         indexing.StatusChanged += OnIndexingStatusChanged;
@@ -338,7 +342,8 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
             {
                 SelectedId = viewedId;
             }
-        });
+        },
+        _shownSearchText);
 
     /// <summary>The tile with this id, or null when it is not in the list (any more).</summary>
     public ScreenshotItem? FindItem(long id) => _itemsById.GetValueOrDefault(id);
@@ -675,6 +680,8 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
             }
 
             IsSearchShown = read is SearchRead;
+            _shownSearchText = (read as SearchRead)?.Text;
+            Info.SearchText = _shownSearchText;
             ScreenshotCount = items.Count;
             IsListFiltered = IsFiltered(read.Query);
             _listSort = read.Query.Sort;

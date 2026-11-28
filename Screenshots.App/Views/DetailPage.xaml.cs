@@ -75,7 +75,8 @@ public sealed partial class DetailPage : Page
     }
 
     // Every key of the page. Escape and Alt+Left go back whatever has the focus. The others step aside for a text box,
-    // which keeps its own meaning of them (Left/Right move the caret, Ctrl+C copies the selection). Left and Right move
+    // which keeps its own meaning of them (Left/Right move the caret, Ctrl+C copies the selection); Ctrl+C also steps aside
+    // for a selection in the recognized text. Left and Right move
     // through the list only at Fit: zoomed in, they are left unhandled, so the ScrollView pans.
     private void Accelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
@@ -99,7 +100,8 @@ public sealed partial class DetailPage : Page
             case VirtualKey.Right when PictureZoom.IsFit(ZoomScroll.ZoomFactor):
                 args.Handled = ExecuteIfPossible(ViewModel.NextCommand);
                 break;
-            case VirtualKey.C:
+            case VirtualKey.C when LinesView.SelectedText.Length == 0:
+                // With some text selected the text itself copies the selection; Ctrl+C copies all only when nothing is selected.
                 args.Handled = ExecuteIfPossible(ViewModel.CopyTextCommand);
                 break;
         }
