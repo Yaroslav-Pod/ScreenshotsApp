@@ -38,6 +38,16 @@
                         CornerRadius="{StaticResource ControlCornerRadius}">
                         <TextBlock Text="{x:Bind FormatBadge}" Style="{StaticResource CaptionTextBlockStyle}" />
                     </Border>
+                    <Border
+                        Margin="8"
+                        Padding="6,2"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                        CornerRadius="{StaticResource ControlCornerRadius}"
+                        Visibility="{x:Bind HasMatch}">
+                        <TextBlock Text="{x:Bind MatchText}" Style="{StaticResource CaptionTextBlockStyle}" />
+                    </Border>
                 </Grid>
             </ItemContainer>
         </DataTemplate>

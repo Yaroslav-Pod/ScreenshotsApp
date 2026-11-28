@@ -25,6 +25,7 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
     private readonly AppSettings _settings;
     private readonly ResourceLoader _strings = new();
     private readonly FileSizeFormats _sizeFormats;
+    private readonly MatchLabels _matchLabels;
     private readonly SynchronizationContext? _uiContext = SynchronizationContext.Current;
 
     // The tiles currently shown, so a finished thumbnail finds its tile without a search.
@@ -70,6 +71,7 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
             _strings.GetString("FileSizeBytes"),
             _strings.GetString("FileSizeKilobytes"),
             _strings.GetString("FileSizeMegabytes"));
+        _matchLabels = MatchLabels.Load(_strings);
         Info = new InfoPanelViewModel(details, indexing, _sizeFormats, () => InfoAlbums) { IsOpen = settings.InfoPanelOpen };
 
         _indexing = indexing;
@@ -340,8 +342,19 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
 
     partial void OnSearchTextChanged(string value) => ScheduleSearch(value);
 
-    // The words to search for, or null when the text is no search (empty, blanks, only symbols).
-    private string? SearchTarget(string text) => _search.HasWords(text) ? text.Trim() : null;
+    // The words to search for, or null when the text is no search (empty, blanks, only symbols). Blanks at the start are
+    // dropped; blanks at the end become one space, because Core reads a space after the last word as "the word is finished"
+    // and no space as "still being typed". So "нала" and "нала " are two searches, "нала" and "нала  " are one.
+    private string? SearchTarget(string text)
+    {
+        if (!_search.HasWords(text))
+        {
+            return null;
+        }
+
+        var words = text.Trim();
+        return char.IsWhiteSpace(text[^1]) ? words + " " : words;
+    }
 
     // A change of the box. Going back to the normal list is at once; a search starts when the typing pauses.
     private void ScheduleSearch(string text)
@@ -601,7 +614,7 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
             OnReadApplying(read);
             if (read is SearchRead found)
             {
-                ShownSearchText = found.Text;
+                ShownSearchText = found.Text.Trim();
                 SearchSummary = string.Format(
                     CultureInfo.CurrentCulture,
                     _strings.GetString("SearchSummaryText"),
@@ -638,12 +651,16 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
         Reloaded?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>What a search found: the screenshots in rank order, how long it took and the words it was for.</summary>
+    /// <summary>
+    /// What a search found: the screenshots in rank order (<see cref="Matches"/> has the same items with their scores), how
+    /// long it took and the words it was for.
+    /// </summary>
     private sealed record SearchRead(
         GalleryQuery Query,
         IReadOnlyList<LibraryScreenshot> Screenshots,
         TimeSpan Elapsed,
-        string Text)
+        string Text,
+        IReadOnlyList<SearchResultItem> Matches)
         : ListRead(Query, Screenshots);
 
     // Runs on a background thread. The tiles are built completely here and assigned once, so the grid rebinds once
@@ -655,7 +672,10 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
     {
         var found = search is null ? await ReadAsync(requested) : await ReadSearchAsync(requested, search, cancellationToken);
 
-        IReadOnlyList<ScreenshotItem> built = found.Screenshots.Select(s => ScreenshotItem.From(s, _sizeFormats)).ToList();
+        // A search result's tile carries its badge text; the formats were read on the UI thread, so this is safe here.
+        IReadOnlyList<ScreenshotItem> built = found is SearchRead searched
+            ? searched.Matches.Select(m => ScreenshotItem.From(m.Screenshot, _sizeFormats, _matchLabels.Format(m))).ToList()
+            : found.Screenshots.Select(s => ScreenshotItem.From(s, _sizeFormats)).ToList();
         return (found, built);
     }
 
@@ -664,13 +684,13 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
     {
         if (IsScopeEmpty(requested))
         {
-            return new SearchRead(requested, [], TimeSpan.Zero, text);
+            return new SearchRead(requested, [], TimeSpan.Zero, text, []);
         }
 
         var results = await _search.SearchAsync(
             new SearchRequest(text, requested.Text, requested.FolderId, requested.SubfolderPath),
             cancellationToken);
-        return new SearchRead(requested, results.Items.Select(i => i.Screenshot).ToList(), results.Elapsed, text);
+        return new SearchRead(requested, results.Items.Select(i => i.Screenshot).ToList(), results.Elapsed, text, results.Items);
     }
 
     // Raised on the background thread after every finished screenshot.

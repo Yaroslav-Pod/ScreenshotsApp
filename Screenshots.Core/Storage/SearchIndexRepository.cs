@@ -54,6 +54,7 @@ internal sealed class SearchIndexRepository
     /// <paramref name="limit"/>, narrowed by the same folder, subfolder and text filter the gallery uses.
     /// </summary>
     /// <param name="match">Built by <see cref="FtsQuery"/>: every term is quoted.</param>
+    /// <returns>The candidates with the stored words and stems the scorer needs.</returns>
     public async Task<IReadOnlyList<SearchCandidate>> FindCandidatesAsync(
         string match,
         GalleryQuery filter,
@@ -67,7 +68,7 @@ internal sealed class SearchIndexRepository
 
         using var connection = _db.OpenRead();
         var rows = await connection.QueryAsync<CandidateRow>(new CommandDefinition(
-            "SELECT i.id AS Id, i.path AS Path, i.size AS Size, i.mtime AS Mtime, i.ctime AS Ctime, i.width AS Width, i.height AS Height, i.thumb_path AS ThumbPath, t.stems AS Stems " +
+            "SELECT i.id AS Id, i.path AS Path, i.size AS Size, i.mtime AS Mtime, i.ctime AS Ctime, i.width AS Width, i.height AS Height, i.thumb_path AS ThumbPath, t.words AS Words, t.stems AS Stems " +
             "FROM search_fts " +
             "JOIN search_text t ON t.image_id = search_fts.rowid " +
             "JOIN images i ON i.id = search_fts.rowid " +
@@ -78,6 +79,7 @@ internal sealed class SearchIndexRepository
 
         return [.. rows.Select(r => new SearchCandidate(
             new ImageRow(r.Id, r.Path, r.Size, r.Mtime, r.Ctime, r.Width, r.Height, r.ThumbPath),
+            r.Words,
             r.Stems))];
     }
 
@@ -90,5 +92,6 @@ internal sealed class SearchIndexRepository
         long? Width,
         long? Height,
         string? ThumbPath,
+        string Words,
         string Stems);
 }

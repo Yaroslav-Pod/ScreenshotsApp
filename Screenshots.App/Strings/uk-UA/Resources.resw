@@ -603,4 +603,31 @@
   <data name="AlbumPathBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Шлях до папки</value>
   </data>
+  <data name="MatchKindExactPhrase" xml:space="preserve">
+    <value>Точна фраза</value>
+  </data>
+  <data name="MatchKindPhraseOtherForms" xml:space="preserve">
+    <value>Фраза (інші форми)</value>
+  </data>
+  <data name="MatchKindAllWordsInOrder" xml:space="preserve">
+    <value>Усі слова по порядку</value>
+  </data>
+  <data name="MatchKindAllWords" xml:space="preserve">
+    <value>Усі слова</value>
+  </data>
+  <data name="MatchKindPartial" xml:space="preserve">
+    <value>{0} з {1} слів</value>
+  </data>
+  <data name="MatchKindExactWord" xml:space="preserve">
+    <value>Точне слово</value>
+  </data>
+  <data name="MatchKindOtherForm" xml:space="preserve">
+    <value>Інша форма слова</value>
+  </data>
+  <data name="MatchKindSimilarWord" xml:space="preserve">
+    <value>Схоже слово</value>
+  </data>
+  <data name="MatchBadgeFormat" xml:space="preserve">
+    <value>{0}% · {1}</value>
+  </data>
 </root>

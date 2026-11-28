@@ -35,10 +35,17 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton(sp => new StemmerSelector(sp.GetServices<IStemmer>()));
         services.AddSingleton(sp => new TextAnalyzer(sp.GetRequiredService<StemmerSelector>()));
         services.AddSingleton(new SearchOptions());
-        services.AddSingleton(sp => new SearchService(
+        services.AddSingleton(sp => new QueryParser(sp.GetRequiredService<TextAnalyzer>()));
+        services.AddSingleton(new ResultAssembler());
+
+        // A new way to find screenshots: one more IRetriever line here (the search service asks every available retriever).
+        services.AddSingleton<IRetriever>(sp => new FtsWordRetriever(
             sp.GetRequiredService<SearchIndexRepository>(),
-            sp.GetRequiredService<TextAnalyzer>(),
             sp.GetRequiredService<SearchOptions>()));
+        services.AddSingleton(sp => new SearchService(
+            sp.GetRequiredService<QueryParser>(),
+            sp.GetServices<IRetriever>(),
+            sp.GetRequiredService<ResultAssembler>()));
 
         // GetService, not GetRequiredService, for the engine: see the OCR stage below.
         services.AddSingleton(sp => new ScreenshotDetailService(

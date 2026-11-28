@@ -1,6 +1,6 @@
 using System.Diagnostics;
+using Screenshots.Core.Abstractions;
 using Screenshots.Core.Library;
-using Screenshots.Core.Storage;
 
 namespace Screenshots.Core.Search;
 
@@ -8,7 +8,10 @@ namespace Screenshots.Core.Search;
 /// What to search for. The filter, folder and subfolder mean the same as in <see cref="GalleryQuery"/>; there is no
 /// sort, because results are ranked.
 /// </summary>
-/// <param name="Text">What the user typed.</param>
+/// <param name="Text">
+/// What the user typed. A space after the last word means the user has finished it; without one the last word may still be
+/// typed, so the text must not be trimmed at the end.
+/// </param>
 /// <param name="Filter">Only screenshots with this text state.</param>
 /// <param name="FolderId">Only screenshots of this folder, or null.</param>
 /// <param name="SubfolderPath">Only screenshots inside this directory, or null (compared as in the gallery).</param>
@@ -18,11 +21,15 @@ public sealed record SearchRequest(
     long? FolderId = null,
     string? SubfolderPath = null)
 {
-    internal GalleryQuery ToGalleryQuery() => new(Filter, FolderId: FolderId, SubfolderPath: SubfolderPath);
+    internal SearchFilters ToFilters() => new(Filter, FolderId, SubfolderPath);
 }
 
 /// <summary>One screenshot found by a search.</summary>
-public sealed record SearchResultItem(LibraryScreenshot Screenshot);
+/// <param name="Score">The match, 0 to 100 (always above 0).</param>
+/// <param name="Kind">How it matched; the app turns it into a label.</param>
+/// <param name="FoundWords">How many query words the screenshot has (the k of "k of n words").</param>
+/// <param name="QueryWords">How many words the query has (the n).</param>
+public sealed record SearchResultItem(LibraryScreenshot Screenshot, double Score, MatchKind Kind, int FoundWords, int QueryWords);
 
 /// <summary>The screenshots a search found, best first, and how long it took.</summary>
 public sealed record SearchResults(IReadOnlyList<SearchResultItem> Items, TimeSpan Elapsed);
@@ -30,42 +37,47 @@ public sealed record SearchResults(IReadOnlyList<SearchResultItem> Items, TimeSp
 /// <summary>Finds screenshots by the words on them.</summary>
 public sealed class SearchService
 {
-    private readonly SearchIndexRepository _index;
-    private readonly TextAnalyzer _analyzer;
-    private readonly SearchOptions _options;
+    private readonly QueryParser _parser;
+    private readonly IReadOnlyList<IRetriever> _retrievers;
+    private readonly ResultAssembler _assembler;
 
-    internal SearchService(SearchIndexRepository index, TextAnalyzer analyzer, SearchOptions options)
+    internal SearchService(QueryParser parser, IEnumerable<IRetriever> retrievers, ResultAssembler assembler)
     {
-        _index = index;
-        _analyzer = analyzer;
-        _options = options;
+        _parser = parser;
+        _retrievers = [.. retrievers];
+        _assembler = assembler;
     }
 
     /// <summary>
     /// True when <paramref name="text"/> has at least one word the search would look for. Text that has none (empty,
     /// blanks, only symbols) is not a search: <see cref="SearchAsync"/> finds nothing for it.
     /// </summary>
-    public bool HasWords(string text) => _analyzer.AnalyzeQuery(text).Stems.Count > 0;
+    public bool HasWords(string text) => _parser.Parse(text).Terms.Count > 0;
 
     /// <summary>
-    /// Screenshots that contain any word of the request (or a word that starts with it), most query words first, then
-    /// newest. A request with no words gives no results.
+    /// Screenshots that match any word of the request, the best match first, then the newest modified. Each carries its
+    /// score and how it matched. A request with no words gives no results.
     /// </summary>
     public async Task<SearchResults> SearchAsync(SearchRequest request, CancellationToken cancellationToken = default)
     {
         var started = Stopwatch.StartNew();
         cancellationToken.ThrowIfCancellationRequested();
 
-        var terms = _analyzer.AnalyzeQuery(request.Text).Stems;
-        var match = FtsQuery.Build(terms, _options);
-        if (match is null)
+        var query = _parser.Parse(request.Text);
+        if (query.Terms.Count == 0)
         {
             return new SearchResults([], started.Elapsed);
         }
 
-        var candidates = await _index.FindCandidatesAsync(match, request.ToGalleryQuery(), _options.CandidateLimit, cancellationToken);
-        var items = SimpleRanking.Order(candidates, terms, _options)
-            .Select(c => new SearchResultItem(LibraryService.ToScreenshot(c.Image)))
+        var filters = request.ToFilters();
+        var hitsPerRetriever = new List<IReadOnlyList<RetrievedHit>>();
+        foreach (var retriever in _retrievers.Where(r => r.IsAvailable))
+        {
+            hitsPerRetriever.Add(await retriever.RetrieveAsync(query, filters, cancellationToken));
+        }
+
+        var items = _assembler.Assemble(hitsPerRetriever)
+            .Select(h => new SearchResultItem(h.Screenshot, h.Score, h.Kind, h.FoundWords, h.QueryWords))
             .ToList();
         return new SearchResults(items, started.Elapsed);
     }

@@ -85,7 +85,16 @@ public sealed partial class ScreenshotItem : ObservableObject
     [ObservableProperty]
     public partial int ThumbnailRevision { get; private set; }
 
-    public static ScreenshotItem From(LibraryScreenshot screenshot, FileSizeFormats formats) => new(
+    /// <summary>
+    /// The match badge of a search result, "87% · All words"; empty when the tile is not a search result (the tile shows no
+    /// badge then).
+    /// </summary>
+    public string MatchText { get; private init; } = string.Empty;
+
+    public bool HasMatch => MatchText.Length > 0;
+
+    /// <param name="matchText">The match badge for a search result; omitted for a tile of the normal list.</param>
+    public static ScreenshotItem From(LibraryScreenshot screenshot, FileSizeFormats formats, string matchText = "") => new(
         screenshot,
         Path.GetFileName(screenshot.Path),
         Path.GetDirectoryName(screenshot.Path) ?? string.Empty,
@@ -94,6 +103,7 @@ public sealed partial class ScreenshotItem : ObservableObject
         screenshot.ThumbnailPath)
     {
         FormatBadge = BadgeFor(Path.GetExtension(screenshot.Path)),
+        MatchText = matchText,
     };
 
     private static string BadgeFor(string extension) =>

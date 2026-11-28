@@ -603,4 +603,31 @@
   <data name="AlbumPathBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Folder path</value>
   </data>
+  <data name="MatchKindExactPhrase" xml:space="preserve">
+    <value>Exact phrase</value>
+  </data>
+  <data name="MatchKindPhraseOtherForms" xml:space="preserve">
+    <value>Phrase (other forms)</value>
+  </data>
+  <data name="MatchKindAllWordsInOrder" xml:space="preserve">
+    <value>All words, in order</value>
+  </data>
+  <data name="MatchKindAllWords" xml:space="preserve">
+    <value>All words</value>
+  </data>
+  <data name="MatchKindPartial" xml:space="preserve">
+    <value>{0} of {1} words</value>
+  </data>
+  <data name="MatchKindExactWord" xml:space="preserve">
+    <value>Exact word</value>
+  </data>
+  <data name="MatchKindOtherForm" xml:space="preserve">
+    <value>Other form</value>
+  </data>
+  <data name="MatchKindSimilarWord" xml:space="preserve">
+    <value>Similar word</value>
+  </data>
+  <data name="MatchBadgeFormat" xml:space="preserve">
+    <value>{0}% · {1}</value>
+  </data>
 </root>
