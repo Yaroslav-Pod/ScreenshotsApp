@@ -7,8 +7,9 @@ using Screenshots.Core.Search;
 namespace Screenshots.App.ViewModels;
 
 /// <summary>
-/// The text of a search result's badge, "87% · All words". Core says how a screenshot matched (<see cref="MatchKind"/> and
-/// the numbers); the words come from the resources, which are read once on the UI thread, as <see cref="FileSizeFormats"/> does.
+/// The words of a search result: its group name ("All words", "2 of 3 words") and its percent ("87%"). Core says how a
+/// screenshot matched (<see cref="MatchKind"/> and the numbers); the words come from the resources, which are read once on the
+/// UI thread, as <see cref="FileSizeFormats"/> does.
 /// </summary>
 public sealed record MatchLabels(
     string ExactPhrase,
@@ -19,7 +20,7 @@ public sealed record MatchLabels(
     string ExactWord,
     string OtherForm,
     string SimilarWord,
-    string Badge)
+    string Percent)
 {
     public static MatchLabels Load(ResourceLoader strings) => new(
         strings.GetString("MatchKindExactPhrase"),
@@ -30,14 +31,14 @@ public sealed record MatchLabels(
         strings.GetString("MatchKindExactWord"),
         strings.GetString("MatchKindOtherForm"),
         strings.GetString("MatchKindSimilarWord"),
-        strings.GetString("MatchBadgeFormat"));
+        strings.GetString("MatchPercentFormat"));
 
-    /// <summary>The badge text: the score rounded to a whole percent, a dot, and the label of the kind of match.</summary>
-    public string Format(SearchResultItem item)
-    {
-        var percent = (int)Math.Round(item.Score, MidpointRounding.AwayFromZero);
-        return string.Format(CultureInfo.CurrentCulture, Badge, percent, LabelOf(item));
-    }
+    /// <summary>The score rounded to a whole percent, as the tile's badge and the info panel show it ("87%").</summary>
+    public string FormatPercent(SearchResultItem item) =>
+        string.Format(CultureInfo.CurrentCulture, Percent, (int)Math.Round(item.Score, MidpointRounding.AwayFromZero));
+
+    /// <summary>The name of the group the result belongs to ("All words", "2 of 3 words").</summary>
+    public string Label(SearchResultItem item) => LabelOf(item);
 
     private string LabelOf(SearchResultItem item) => item.Kind switch
     {

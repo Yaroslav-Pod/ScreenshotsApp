@@ -46,7 +46,11 @@
                         Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
                         CornerRadius="{StaticResource ControlCornerRadius}"
                         Visibility="{x:Bind HasMatch}">
-                        <TextBlock Text="{x:Bind MatchText}" Style="{StaticResource CaptionTextBlockStyle}" />
+                        <TextBlock
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind MatchPercentText}"
+                            TextTrimming="None"
+                            TextWrapping="NoWrap" />
                     </Border>
                 </Grid>
             </ItemContainer>
@@ -142,7 +146,8 @@
                     </DropDownButton.Flyout>
                 </DropDownButton>
 
-                <!-- Disabled while a search is shown: its results are ranked, and the button then reads "By relevance". -->
+                <!-- While a search is shown the menu has "By relevance" first (the default of a new search); the sorts and the
+                     direction then order the tiles inside each group. The choices are the search's own: the gallery's are kept. -->
                 <DropDownButton
                     x:Name="SortButton"
                     x:Uid="GallerySort"
@@ -158,6 +163,11 @@
                     </Grid>
                     <DropDownButton.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                            <RadioMenuFlyoutItem
+                                x:Name="SortRelevance"
+                                GroupName="Sort"
+                                Click="SortRelevance_Click"
+                                Visibility="Collapsed" />
                             <RadioMenuFlyoutItem x:Name="SortModified" x:Uid="GallerySortModified" GroupName="Sort" Tag="0" Click="Sort_Click" />
                             <RadioMenuFlyoutItem x:Name="SortCreated" x:Uid="GallerySortCreated" GroupName="Sort" Tag="1" Click="Sort_Click" />
                             <RadioMenuFlyoutItem x:Name="SortName" x:Uid="GallerySortName" GroupName="Sort" Tag="2" Click="Sort_Click" />
@@ -391,6 +401,23 @@
 
                         <!-- One row per fact; a row without a value is collapsed, so it leaves no gap. -->
                         <StackPanel Spacing="8">
+                            <!-- While a search is shown: the group of the screenshot on the left, its percent on the right. -->
+                            <Grid ColumnSpacing="12" Visibility="{x:Bind ViewModel.Info.HasMatch, Mode=OneWay}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="88" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind ViewModel.Info.MatchLabel, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    IsTextSelectionEnabled="True"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind ViewModel.Info.MatchPercent, Mode=OneWay}" />
+                            </Grid>
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="88" />

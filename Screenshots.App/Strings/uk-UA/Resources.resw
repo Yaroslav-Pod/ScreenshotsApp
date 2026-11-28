@@ -508,7 +508,7 @@
     <value>За збігом</value>
   </data>
   <data name="SearchSummaryText" xml:space="preserve">
-    <value>Знайдено: {0} · {1} мс</value>
+    <value>Знайдено: {0}, {1} мс</value>
   </data>
   <data name="SearchNoResultsTitleFormat" xml:space="preserve">
     <value>Нічого не знайдено за запитом «{0}»</value>
@@ -576,9 +576,6 @@
   <data name="InfoText.Text" xml:space="preserve">
     <value>Текст</value>
   </data>
-  <data name="InfoTextRead" xml:space="preserve">
-    <value>Розпізнано · рядків: {0}</value>
-  </data>
   <data name="InfoTextNotReadYet" xml:space="preserve">
     <value>Ще не прочитано</value>
   </data>
@@ -627,7 +624,19 @@
   <data name="MatchKindSimilarWord" xml:space="preserve">
     <value>Схоже слово</value>
   </data>
-  <data name="MatchBadgeFormat" xml:space="preserve">
-    <value>{0}% · {1}</value>
+  <data name="MatchPercentFormat" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="InfoTextReadOne" xml:space="preserve">
+    <value>{0} рядок</value>
+  </data>
+  <data name="InfoTextReadFew" xml:space="preserve">
+    <value>{0} рядки</value>
+  </data>
+  <data name="InfoTextReadMany" xml:space="preserve">
+    <value>{0} рядків</value>
+  </data>
+  <data name="PluralRule" xml:space="preserve">
+    <value>uk</value>
   </data>
 </root>

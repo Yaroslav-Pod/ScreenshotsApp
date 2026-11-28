@@ -69,6 +69,17 @@ public sealed partial class InfoPanelViewModel : ObservableObject
 
     public bool IsEmpty => !HasSelection;
 
+    /// <summary>The group the selected screenshot is in for the search on screen ("All words"); empty outside a search.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMatch))]
+    public partial string MatchLabel { get; private set; } = string.Empty;
+
+    /// <summary>The percent of the selected screenshot for the search on screen ("100%"); empty outside a search.</summary>
+    [ObservableProperty]
+    public partial string MatchPercent { get; private set; } = string.Empty;
+
+    public bool HasMatch => MatchLabel.Length > 0;
+
     [ObservableProperty]
     public partial string FileName { get; private set; } = string.Empty;
 
@@ -180,12 +191,16 @@ public sealed partial class InfoPanelViewModel : ObservableObject
         {
             CancelLoad();
             HasSelection = false;
+            MatchLabel = string.Empty;
+            MatchPercent = string.Empty;
             IsTextLoading = false;
             ClearText();
             return;
         }
 
         ShowFacts(item.Source);
+        MatchLabel = item.MatchLabel;
+        MatchPercent = item.MatchPercentText;
         if (!same)
         {
             CancelLoad();
@@ -297,7 +312,15 @@ public sealed partial class InfoPanelViewModel : ObservableObject
             case TextState.Read:
                 IsStateVisible = false;
                 StateMessage = string.Empty;
-                TextLabel = string.Format(CultureInfo.CurrentCulture, _strings.GetString("InfoTextRead"), detail.Lines.Count);
+                TextLabel = string.Format(
+                    CultureInfo.CurrentCulture,
+                    PluralForm.Choose(
+                        detail.Lines.Count,
+                        _strings.GetString("PluralRule"),
+                        _strings.GetString("InfoTextReadOne"),
+                        _strings.GetString("InfoTextReadFew"),
+                        _strings.GetString("InfoTextReadMany")),
+                    detail.Lines.Count);
                 break;
             case TextState.NotReadYet:
                 ShowState(_strings.GetString("DetailStateNotReadYet"), InfoBarSeverity.Informational, _strings.GetString("InfoTextNotReadYet"));

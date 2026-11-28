@@ -49,6 +49,7 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
 
     // What the next read searches for (trimmed), or null for the normal list.
     private string? _appliedSearch;
+    private bool _resettingSearchSort;
 
     // The wait after a keystroke, and the read in progress; a newer query cancels both.
     private CancellationTokenSource? _debounce;
@@ -127,7 +128,6 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsNoMatch))]
     [NotifyPropertyChangedFor(nameof(IsNoScreenshots))]
     [NotifyPropertyChangedFor(nameof(IsNoResults))]
-    [NotifyPropertyChangedFor(nameof(IsSortEnabled))]
     public partial bool IsSearchShown { get; private set; }
 
     /// <summary>The count and the time of the search on screen, e.g. "Found: 24 · 38 ms".</summary>
@@ -145,9 +145,6 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
 
     /// <summary>The search found nothing.</summary>
     public bool IsNoResults => HasLoaded && HasContext && IsSearchShown && ScreenshotCount == 0;
-
-    /// <summary>The sort menu works only for the normal list: search results are ranked.</summary>
-    public bool IsSortEnabled => !IsSearchShown;
 
     /// <summary>Empties the search box, which brings the normal list back.</summary>
     [RelayCommand]
@@ -167,6 +164,18 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
     /// <summary>Position of the direction in the menu: Descending, Ascending (the order of <see cref="SortDirection"/>).</summary>
     [ObservableProperty]
     public partial int DirectionIndex { get; set; }
+
+    /// <summary>
+    /// The sort of a search: 0 is by relevance, 1 to 5 are the gallery's sorts in the order of <see cref="GallerySort"/> plus
+    /// one. It orders the tiles inside each group of the results. It is the search's own choice, so the gallery's
+    /// <see cref="SortIndex"/> is never changed by a search. It goes back to relevance when a search starts from an empty box.
+    /// </summary>
+    [ObservableProperty]
+    public partial int SearchSortIndex { get; set; }
+
+    /// <summary>Position of the direction of a search's sort (the order of <see cref="SortDirection"/>); not used for relevance.</summary>
+    [ObservableProperty]
+    public partial int SearchDirectionIndex { get; set; }
 
     /// <summary>
     /// True while what the list is read from exists: for the gallery, at least one album. Without it the list shows its
@@ -340,6 +349,22 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
 
     partial void OnDirectionIndexChanged(int value) => QueryChanged();
 
+    partial void OnSearchSortIndexChanged(int value) => SearchSortChanged();
+
+    partial void OnSearchDirectionIndexChanged(int value) => SearchSortChanged();
+
+    // A search is read again in the new order; with no search on screen the choice only waits for the next one.
+    private void SearchSortChanged()
+    {
+        if (_resettingSearchSort || _appliedSearch is null || !HasLoaded)
+        {
+            return;
+        }
+
+        _readCts?.Cancel();
+        _ = ReloadAsync();
+    }
+
     partial void OnSearchTextChanged(string value) => ScheduleSearch(value);
 
     // The words to search for, or null when the text is no search (empty, blanks, only symbols). Blanks at the start are
@@ -418,6 +443,16 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
     // Makes the next read a search for this text (null: the normal list). The read in progress is for an older query.
     private void ApplySearch(string? text)
     {
+        // A search that starts from an empty box is a new search: it is by relevance. A search that is only refined keeps the
+        // order the user chose.
+        if (text is not null && _appliedSearch is null)
+        {
+            _resettingSearchSort = true;
+            SearchSortIndex = 0;
+            SearchDirectionIndex = 0;
+            _resettingSearchSort = false;
+        }
+
         _appliedSearch = text;
         if (!HasLoaded)
         {
@@ -459,13 +494,20 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
 
     /// <summary>
     /// The scroll chip's text for the tile at <paramref name="index"/>: the group it falls into under the sort the
-    /// list was read with (its month, first letter, size band or orientation). Empty when the index is out of range.
+    /// list was read with (its month, first letter, size band or orientation), or, in a search, its group of results.
+    /// Empty when the index is out of range.
     /// </summary>
     public string BucketLabel(int index)
     {
         if (index < 0 || index >= Items.Count)
         {
             return string.Empty;
+        }
+
+        // The tiles of a search are in groups: the chip names the group of the tile.
+        if (IsSearchShown)
+        {
+            return Items[index].MatchLabel;
         }
 
         var bucket = SortBucket.For(Items[index].Source, _listSort, CultureInfo.CurrentCulture, TimeZoneInfo.Local);
@@ -688,7 +730,7 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
 
         // A search result's tile carries its badge text; the formats were read on the UI thread, so this is safe here.
         IReadOnlyList<ScreenshotItem> built = found is SearchRead searched
-            ? searched.Matches.Select(m => ScreenshotItem.From(m.Screenshot, _sizeFormats, _matchLabels.Format(m))).ToList()
+            ? searched.Matches.Select(m => ScreenshotItem.From(m.Screenshot, _sizeFormats, _matchLabels.Label(m), _matchLabels.FormatPercent(m))).ToList()
             : found.Screenshots.Select(s => ScreenshotItem.From(s, _sizeFormats)).ToList();
         return (found, built);
     }
@@ -701,8 +743,10 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
             return new SearchRead(requested, [], TimeSpan.Zero, text, []);
         }
 
+        // The search's own sort (relevance, or one of the gallery's sorts inside each group), not the gallery's.
+        GallerySort? sort = SearchSortIndex > 0 ? (GallerySort)(SearchSortIndex - 1) : null;
         var results = await _search.SearchAsync(
-            new SearchRequest(text, requested.Text, requested.FolderId, requested.SubfolderPath),
+            new SearchRequest(text, requested.Text, requested.FolderId, requested.SubfolderPath, sort, (SortDirection)SearchDirectionIndex),
             cancellationToken);
         return new SearchRead(requested, results.Items.Select(i => i.Screenshot).ToList(), results.Elapsed, text, results.Items);
     }

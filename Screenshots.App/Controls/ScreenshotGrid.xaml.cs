@@ -153,6 +153,7 @@ public sealed partial class ScreenshotGrid : UserControl
         };
 
         TileLayout.LineHeight = TileSizeSlider.Value;
+        SortRelevance.Text = _strings.GetString("SearchSortRelevance");
     }
 
     /// <summary>
@@ -185,6 +186,8 @@ public sealed partial class ScreenshotGrid : UserControl
                     case nameof(ScreenshotListViewModel.FilterIndex):
                     case nameof(ScreenshotListViewModel.SortIndex):
                     case nameof(ScreenshotListViewModel.DirectionIndex):
+                    case nameof(ScreenshotListViewModel.SearchSortIndex):
+                    case nameof(ScreenshotListViewModel.SearchDirectionIndex):
                     case nameof(ScreenshotListViewModel.IsSearchShown):
                         SyncChoices();
                         break;
@@ -255,31 +258,38 @@ public sealed partial class ScreenshotGrid : UserControl
     public event EventHandler<long>? ItemOpened;
 
     // The menus and the buttons' text show the view model's choices, also when the view model changes them (Reset filters).
+    // While a search is shown the sort menu shows the search's own choices (relevance first), not the gallery's.
     private void SyncChoices()
     {
         RadioMenuFlyoutItem[] filters = [FilterAll, FilterWithText, FilterWithoutText, FilterWithErrors];
         RadioMenuFlyoutItem[] sorts = [SortModified, SortCreated, SortName, SortSize, SortAspect];
         RadioMenuFlyoutItem[] directions = [DirectionDescending, DirectionAscending];
 
+        var searching = ViewModel.IsSearchShown;
+        var sortIndex = searching ? ViewModel.SearchSortIndex - 1 : ViewModel.SortIndex;
+        var directionIndex = searching ? ViewModel.SearchDirectionIndex : ViewModel.DirectionIndex;
+        var byRelevance = searching && ViewModel.SearchSortIndex == 0;
+
         for (var i = 0; i < filters.Length; i++)
         {
             filters[i].IsChecked = i == ViewModel.FilterIndex;
         }
 
+        SortRelevance.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
+        SortRelevance.IsChecked = byRelevance;
         for (var i = 0; i < sorts.Length; i++)
         {
-            sorts[i].IsChecked = i == ViewModel.SortIndex;
+            sorts[i].IsChecked = i == sortIndex;
         }
 
         for (var i = 0; i < directions.Length; i++)
         {
-            directions[i].IsChecked = i == ViewModel.DirectionIndex;
+            directions[i].IsChecked = i == directionIndex;
+            directions[i].IsEnabled = !byRelevance;
         }
 
-        // Search results are ranked, so the sort does not apply: the button is off and says so. The choice itself is kept.
         FilterText.Text = filters[ViewModel.FilterIndex].Text;
-        SortButton.IsEnabled = !ViewModel.IsSearchShown;
-        SortText.Text = ViewModel.IsSearchShown ? _strings.GetString("SearchSortRelevance") : sorts[ViewModel.SortIndex].Text;
+        SortText.Text = byRelevance ? SortRelevance.Text : sorts[sortIndex].Text;
     }
 
     // The box's text goes to the view model, which waits for a pause in the typing. The text is compared with the view
@@ -341,11 +351,34 @@ public sealed partial class ScreenshotGrid : UserControl
     private void Filter_Click(object sender, RoutedEventArgs e) =>
         ViewModel.FilterIndex = int.Parse((string)((RadioMenuFlyoutItem)sender).Tag, CultureInfo.InvariantCulture);
 
-    private void Sort_Click(object sender, RoutedEventArgs e) =>
-        ViewModel.SortIndex = int.Parse((string)((RadioMenuFlyoutItem)sender).Tag, CultureInfo.InvariantCulture);
+    // In a search the menu sets the search's own sort ("by relevance" is 0, the sorts follow); otherwise the gallery's.
+    private void Sort_Click(object sender, RoutedEventArgs e)
+    {
+        var index = int.Parse((string)((RadioMenuFlyoutItem)sender).Tag, CultureInfo.InvariantCulture);
+        if (ViewModel.IsSearchShown)
+        {
+            ViewModel.SearchSortIndex = index + 1;
+        }
+        else
+        {
+            ViewModel.SortIndex = index;
+        }
+    }
 
-    private void Direction_Click(object sender, RoutedEventArgs e) =>
-        ViewModel.DirectionIndex = int.Parse((string)((RadioMenuFlyoutItem)sender).Tag, CultureInfo.InvariantCulture);
+    private void SortRelevance_Click(object sender, RoutedEventArgs e) => ViewModel.SearchSortIndex = 0;
+
+    private void Direction_Click(object sender, RoutedEventArgs e)
+    {
+        var index = int.Parse((string)((RadioMenuFlyoutItem)sender).Tag, CultureInfo.InvariantCulture);
+        if (ViewModel.IsSearchShown)
+        {
+            ViewModel.SearchDirectionIndex = index;
+        }
+        else
+        {
+            ViewModel.DirectionIndex = index;
+        }
+    }
 
     // The panel is collapsed with the focus inside it; the focus goes to the button that opens it again.
     private void InfoClose_Click(object sender, RoutedEventArgs e)
@@ -493,8 +526,8 @@ public sealed partial class ScreenshotGrid : UserControl
         SetScrolling(true);
         _scrollIdleTimer.Start();
 
-        // The chip names date or size groups, which mean nothing in a list ranked by match.
-        if (ViewModel.IsSearchShown || ViewModel.Items.Count == 0 || !Tiles.TryGetItemIndex(0, 0, out var index))
+        // The chip names the date or size group of the first visible tile, or, in a search, its group of results.
+        if (ViewModel.Items.Count == 0 || !Tiles.TryGetItemIndex(0, 0, out var index))
         {
             return;
         }
