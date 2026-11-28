@@ -11,7 +11,6 @@ using Microsoft.Windows.ApplicationModel.Resources;
 using Screenshots.App.Services;
 using Screenshots.Core.Library;
 using Screenshots.Core.Pipeline;
-using Windows.ApplicationModel.DataTransfer;
 
 namespace Screenshots.App.ViewModels;
 
@@ -370,12 +369,7 @@ public sealed partial class InfoPanelViewModel : ObservableObject
     {
         try
         {
-            var package = new DataPackage();
-            package.SetText(LinesText);
-            Clipboard.SetContent(package);
-
-            // Keeps the text on the clipboard after the app is closed.
-            Clipboard.Flush();
+            await ClipboardText.CopyAsync(LinesText);
             CopyNote = _strings.GetString("DetailCopied");
         }
         catch (Exception ex)
