@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
@@ -139,14 +138,8 @@ internal sealed class TileInteraction
     // put back after Back: then the selection is the screenshot Detail ended on, whatever gets the focus.
     public void OnGotFocus(RoutedEventArgs e)
     {
-        if (_restoreId is { } wanted)
+        if (_restoreId is not null)
         {
-            // Debug builds only: shows in the Output window which tile took the focus while the selection was kept.
-            if (FindTile(e.OriginalSource) is { } other && other.Id != wanted)
-            {
-                Debug.WriteLine($"Restore: focus on tile {other.Id} ignored, the screenshot to show is {wanted}");
-            }
-
             return;
         }
 

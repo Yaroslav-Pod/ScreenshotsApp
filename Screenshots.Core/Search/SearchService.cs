@@ -15,11 +15,18 @@ namespace Screenshots.Core.Search;
 /// <param name="Filter">Only screenshots with this text state.</param>
 /// <param name="FolderId">Only screenshots of this folder, or null.</param>
 /// <param name="SubfolderPath">Only screenshots inside this directory, or null (compared as in the gallery).</param>
+/// <param name="Sort">
+/// How the screenshots inside each group are ordered, as in the gallery; null (the default) is by relevance. The groups keep
+/// their order (by best score) whatever the sort.
+/// </param>
+/// <param name="Direction">The direction of <paramref name="Sort"/>; not used for relevance.</param>
 public sealed record SearchRequest(
     string Text,
     TextFilter Filter = TextFilter.All,
     long? FolderId = null,
-    string? SubfolderPath = null)
+    string? SubfolderPath = null,
+    GallerySort? Sort = null,
+    SortDirection Direction = SortDirection.Descending)
 {
     internal SearchFilters ToFilters() => new(Filter, FolderId, SubfolderPath);
 }
@@ -31,8 +38,21 @@ public sealed record SearchRequest(
 /// <param name="QueryWords">How many words the query has (the n).</param>
 public sealed record SearchResultItem(LibraryScreenshot Screenshot, double Score, MatchKind Kind, int FoundWords, int QueryWords);
 
-/// <summary>The screenshots a search found, best first, and how long it took.</summary>
-public sealed record SearchResults(IReadOnlyList<SearchResultItem> Items, TimeSpan Elapsed);
+/// <summary>
+/// The screenshots that share one kind of match (a partial match: one number of words found), best score first. The items are
+/// in the order of the request's sort.
+/// </summary>
+/// <param name="Kind">How the screenshots of the group matched.</param>
+/// <param name="FoundWords">How many query words each of them has (the k of "k of n words").</param>
+/// <param name="QueryWords">How many words the query has (the n).</param>
+/// <param name="BestScore">The highest score in the group; the groups are ordered by it.</param>
+public sealed record SearchResultGroup(MatchKind Kind, int FoundWords, int QueryWords, double BestScore, IReadOnlyList<SearchResultItem> Items);
+
+/// <summary>
+/// The screenshots a search found and how long it took. <see cref="Groups"/> is the result as it is shown; <see cref="Items"/>
+/// is the same screenshots as one list, the groups one after another.
+/// </summary>
+public sealed record SearchResults(IReadOnlyList<SearchResultItem> Items, IReadOnlyList<SearchResultGroup> Groups, TimeSpan Elapsed);
 
 /// <summary>Finds screenshots by the words on them.</summary>
 public sealed class SearchService
@@ -55,8 +75,9 @@ public sealed class SearchService
     public bool HasWords(string text) => _parser.Parse(text).Terms.Count > 0;
 
     /// <summary>
-    /// Screenshots that match any word of the request, the best match first, then the newest modified. Each carries its
-    /// score and how it matched. A request with no words gives no results.
+    /// Screenshots that match any word of the request, in groups by kind of match (the best score first), and inside a group by
+    /// relevance (score, then newest modified) or the request's sort. Each carries its score and how it matched. A request
+    /// with no words gives no results.
     /// </summary>
     public async Task<SearchResults> SearchAsync(SearchRequest request, CancellationToken cancellationToken = default)
     {
@@ -66,7 +87,7 @@ public sealed class SearchService
         var query = _parser.Parse(request.Text);
         if (query.Terms.Count == 0)
         {
-            return new SearchResults([], started.Elapsed);
+            return new SearchResults([], [], started.Elapsed);
         }
 
         var filters = request.ToFilters();
@@ -76,9 +97,7 @@ public sealed class SearchService
             hitsPerRetriever.Add(await retriever.RetrieveAsync(query, filters, cancellationToken));
         }
 
-        var items = _assembler.Assemble(hitsPerRetriever)
-            .Select(h => new SearchResultItem(h.Screenshot, h.Score, h.Kind, h.FoundWords, h.QueryWords))
-            .ToList();
-        return new SearchResults(items, started.Elapsed);
+        var groups = ResultGrouper.Group(_assembler.Assemble(hitsPerRetriever), request.Sort, request.Direction);
+        return new SearchResults(ResultGrouper.Flatten(groups), groups, started.Elapsed);
     }
 }
