@@ -1,3 +1,4 @@
+using Screenshots.Core.Search.Stemming;
 using Screenshots.Core.Storage;
 
 namespace Screenshots.Core.Search;
@@ -11,6 +12,8 @@ internal sealed record SearchCandidate(ImageRow Image, string Stems);
 /// </summary>
 internal static class SimpleRanking
 {
+    private static readonly char[] StemSeparators = [' ', StemmerSelector.Alternative];
+
     public static List<SearchCandidate> Order(
         IEnumerable<SearchCandidate> candidates,
         IReadOnlyList<string> terms,
@@ -25,17 +28,19 @@ internal static class SimpleRanking
     ];
 
     /// <summary>
-    /// How many distinct terms match at least one of the space-separated stems: the stem equals the term, or the term
-    /// is long enough for a prefix and the stem starts with it (the same rule as the index query).
+    /// How many distinct query words match at least one stored stem: the stem equals the term, or the term is long
+    /// enough for a prefix and the stem starts with it (the same rule as the index query). A word with two stems
+    /// ("a|b"), on either side, is found when either stem is, and counts once.
     /// </summary>
     public static int CountMatches(string stems, IReadOnlyList<string> terms, SearchOptions? options = null)
     {
         var prefixMinLength = (options ?? new SearchOptions()).PrefixMinLength;
-        var tokens = stems.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var tokens = stems.Split(StemSeparators, StringSplitOptions.RemoveEmptyEntries);
         return terms
             .Distinct(StringComparer.Ordinal)
-            .Count(term => tokens.Any(token =>
-                string.Equals(token, term, StringComparison.Ordinal)
-                || (term.Length >= prefixMinLength && token.StartsWith(term, StringComparison.Ordinal))));
+            .Count(term => term.Split(StemmerSelector.Alternative, StringSplitOptions.RemoveEmptyEntries).Any(alternative =>
+                tokens.Any(token =>
+                    string.Equals(token, alternative, StringComparison.Ordinal)
+                    || (alternative.Length >= prefixMinLength && token.StartsWith(alternative, StringComparison.Ordinal)))));
     }
 }

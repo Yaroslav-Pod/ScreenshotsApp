@@ -4,6 +4,7 @@ using Screenshots.Core.Library;
 using Screenshots.Core.Packs;
 using Screenshots.Core.Pipeline;
 using Screenshots.Core.Search;
+using Screenshots.Core.Search.Stemming;
 using Screenshots.Core.Stages;
 using Screenshots.Core.Storage;
 
@@ -26,7 +27,13 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton(sp => new OcrRepository(sp.GetRequiredService<Database>()));
         services.AddSingleton(sp => new SearchIndexRepository(sp.GetRequiredService<Database>()));
         services.AddSingleton(sp => new LibraryService(sp.GetRequiredService<ImageRepository>()));
-        services.AddSingleton(new TextAnalyzer());
+
+        // A new language's word forms: one more IStemmer line here (the selector takes every registered stemmer).
+        services.AddSingleton<IStemmer>(_ => SnowballStemmer.Ukrainian());
+        services.AddSingleton<IStemmer>(_ => SnowballStemmer.Russian());
+        services.AddSingleton<IStemmer>(_ => SnowballStemmer.English());
+        services.AddSingleton(sp => new StemmerSelector(sp.GetServices<IStemmer>()));
+        services.AddSingleton(sp => new TextAnalyzer(sp.GetRequiredService<StemmerSelector>()));
         services.AddSingleton(new SearchOptions());
         services.AddSingleton(sp => new SearchService(
             sp.GetRequiredService<SearchIndexRepository>(),

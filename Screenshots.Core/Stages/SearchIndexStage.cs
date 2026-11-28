@@ -32,7 +32,7 @@ internal sealed class SearchIndexStage : IPipelineStage
     public string Name => StageName;
 
     /// <summary>Bump when the normalizer or the analyzer changes; the index is rebuilt from the stored lines.</summary>
-    public int Version => 1;
+    public int Version => 2;
 
     public bool IsAvailable => _engine?.IsAvailable == true;
 
