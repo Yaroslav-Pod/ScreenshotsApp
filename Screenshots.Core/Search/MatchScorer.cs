@@ -4,7 +4,16 @@ using Screenshots.Core.Search.Stemming;
 namespace Screenshots.Core.Search;
 
 /// <summary>How well one screenshot matches a query: 0 to 100, how it matched, and how many of the query words it has.</summary>
-internal sealed record MatchScore(double Score, MatchKind Kind, int FoundWords, int QueryWords);
+internal sealed record MatchScore(double Score, MatchKind Kind, int FoundWords, int QueryWords)
+{
+    /// <summary>
+    /// The numbers of the screenshot's words that were found, in reading order. Empty unless the scorer was asked for them.
+    /// </summary>
+    public IReadOnlyList<int> Positions { get; init; } = NoPositions;
+
+    // One shared empty list, so two scores that did not collect positions are equal (records compare lists by reference).
+    internal static readonly int[] NoPositions = [];
+}
 
 /// <summary>
 /// q of a query word against a screenshot word, remembered for the length of one query: screenshots repeat the same words,
@@ -84,12 +93,14 @@ internal static class MatchScorer
     /// <param name="words">The words of the screenshot in reading order.</param>
     /// <param name="stems">One stored stem entry per word, at the same positions.</param>
     /// <param name="cache">Remembers q for the length of one query; optional.</param>
+    /// <param name="collectPositions">Also say which words were found (<see cref="MatchScore.Positions"/>); costs a little, so only when asked.</param>
     public static MatchScore Score(
         ParsedQuery query,
         IReadOnlyList<string> words,
         IReadOnlyList<string> stems,
         SearchOptions options,
-        QualityCache? cache = null)
+        QualityCache? cache = null,
+        bool collectPositions = false)
     {
         var terms = query.Terms;
         var n = terms.Count;
@@ -123,6 +134,13 @@ internal static class MatchScorer
             return new MatchScore(0, MatchKind.Partial, 0, n);
         }
 
+        // A quoted phrase must be there, word for word. One that is not makes the screenshot no result at all.
+        var phrasePlaces = collectPositions ? new HashSet<int>() : null;
+        if (!PhrasesAreThere(terms, words, m, phrasePlaces))
+        {
+            return new MatchScore(0, MatchKind.Partial, 0, n);
+        }
+
         var (phraseSum, fullPhrase, fullExactPhrase) = LongestRun(q, n, m);
         var (orderSum, fullChain) = BestChain(q, n, m, options.OrderMaxStep);
 
@@ -139,7 +157,92 @@ internal static class MatchScorer
                     : found == n ? MatchKind.AllWords : MatchKind.Partial;
 
         // Rounded so that two screenshots with the same match have the same score whatever the order of the additions.
-        return new MatchScore(Math.Round(score, 4), kind, found, n);
+        return new MatchScore(Math.Round(score, 4), kind, found, n)
+        {
+            Positions = phrasePlaces is null ? MatchScore.NoPositions : FoundPositions(terms, q, m, phrasePlaces),
+        };
+    }
+
+    // True when every quoted phrase is in the text: its words stand one after another, each exactly as typed (only the word
+    // still being typed may be the start of the screenshot's word). A query without quotes has no phrase, so it is true.
+    // When <paramref name="covered"/> is given, it gets the numbers of every screenshot word that is part of a phrase place.
+    private static bool PhrasesAreThere(IReadOnlyList<QueryTerm> terms, IReadOnlyList<string> words, int m, HashSet<int>? covered)
+    {
+        var start = 0;
+        while (start < terms.Count)
+        {
+            var phrase = terms[start].Phrase;
+            var end = start;
+            while (end + 1 < terms.Count && terms[end + 1].Phrase == phrase)
+            {
+                end++;
+            }
+
+            if (phrase != 0 && !PhraseIsThere(terms, start, end, words, m, covered))
+            {
+                return false;
+            }
+
+            start = end + 1;
+        }
+
+        return true;
+    }
+
+    private static bool PhraseIsThere(IReadOnlyList<QueryTerm> terms, int first, int last, IReadOnlyList<string> words, int m, HashSet<int>? covered)
+    {
+        var length = last - first + 1;
+        var there = false;
+        for (var at = 0; at + length <= m; at++)
+        {
+            var all = true;
+            for (var k = 0; k < length && all; k++)
+            {
+                var term = terms[first + k];
+                all = string.Equals(words[at + k], term.Word, StringComparison.Ordinal)
+                    || (term.IsBeingTyped && words[at + k].StartsWith(term.Word, StringComparison.Ordinal));
+            }
+
+            if (!all)
+            {
+                continue;
+            }
+
+            there = true;
+            if (covered is null)
+            {
+                return true;
+            }
+
+            for (var k = 0; k < length; k++)
+            {
+                covered.Add(at + k);
+            }
+        }
+
+        return there;
+    }
+
+    // The screenshot words with q above 0 for a word outside quotes; for a word of a quoted phrase only the words that stand in
+    // a place where the phrase is there. In reading order.
+    private static List<int> FoundPositions(IReadOnlyList<QueryTerm> terms, double[,] q, int m, HashSet<int> phrasePlaces)
+    {
+        var positions = new List<int>();
+        for (var i = 0; i < m; i++)
+        {
+            var found = phrasePlaces.Contains(i);
+            for (var j = 0; j < terms.Count && !found; j++)
+            {
+                found = terms[j].Phrase == 0 && q[j, i] > 0;
+            }
+
+            if (found)
+            {
+                positions.Add(i);
+            }
+        }
+
+        return positions;
     }
 
     private static double QualityOf(QueryTerm term, int index, string word, string stems, SearchOptions options, QualityCache? cache)

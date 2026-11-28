@@ -1,7 +1,14 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Screenshots.Core.Search;
+
+/// <summary>Normalized text, and for each of its chars where it came from in the original: <c>[Starts[i], Ends[i])</c>.</summary>
+internal sealed record NormalizedText(string Text, IReadOnlyList<int> Starts, IReadOnlyList<int> Ends);
+
+/// <summary>A word of normalized text: the word (look-alike letters fixed) and its place in that text.</summary>
+internal readonly record struct WordPosition(string Word, int Start, int Length);
 
 /// <summary>
 /// The one text normalization used by indexing and by the query. If the two sides normalized differently,
@@ -22,36 +29,65 @@ internal static partial class TextNormalizer
     private const string CyrillicLookAlikes = "асеіорхукмнтвј";
 
     /// <summary>NFKC, lower case, one apostrophe between letters, and ё as е.</summary>
-    public static string Normalize(string text)
-    {
-        var lower = text.Normalize(NormalizationForm.FormKC).ToLowerInvariant();
-        var result = new StringBuilder(lower.Length);
+    public static string Normalize(string text) => NormalizeWithMap(text).Text;
 
+    /// <summary>
+    /// <see cref="Normalize"/>, and for every char of the result the place in <paramref name="text"/> it came from. The text
+    /// is normalized one text element at a time (a letter with its accents, a surrogate pair), so a char of the result maps
+    /// to a whole element: "ﬁ" gives "f" and "i" that both map to the one original char. This is the only normalization
+    /// code, so the index and the marking of found words cannot disagree.
+    /// </summary>
+    public static NormalizedText NormalizeWithMap(string text)
+    {
+        var lower = new StringBuilder(text.Length);
+        var starts = new List<int>(text.Length);
+        var ends = new List<int>(text.Length);
+
+        var elements = StringInfo.GetTextElementEnumerator(text);
+        while (elements.MoveNext())
+        {
+            var start = elements.ElementIndex;
+            var end = start + ((string)elements.Current).Length;
+            var normalized = ((string)elements.Current).Normalize(NormalizationForm.FormKC).ToLowerInvariant();
+            lower.Append(normalized);
+            for (var i = 0; i < normalized.Length; i++)
+            {
+                starts.Add(start);
+                ends.Add(end);
+            }
+        }
+
+        // Same length: a char is replaced by a char, so the map stays as it is.
         for (var i = 0; i < lower.Length; i++)
         {
             var c = lower[i];
             if (IsApostrophe(c) && i > 0 && i + 1 < lower.Length && char.IsLetter(lower[i - 1]) && char.IsLetter(lower[i + 1]))
             {
-                c = IndexApostrophe;
+                lower[i] = IndexApostrophe;
             }
             else if (c == 'ё')
             {
-                c = 'е';
+                lower[i] = 'е';
             }
-
-            result.Append(c);
         }
 
-        return result.ToString();
+        return new NormalizedText(lower.ToString(), starts, ends);
     }
 
     /// <summary>The words of already normalized text, in reading order, each with its look-alike letters fixed.</summary>
-    public static IReadOnlyList<string> Split(string normalizedText)
+    public static IReadOnlyList<string> Split(string normalizedText) =>
+        [.. SplitWithPositions(normalizedText).Select(word => word.Word)];
+
+    /// <summary>
+    /// <see cref="Split"/> with where each word is in <paramref name="normalizedText"/>. Fixing look-alike letters never
+    /// changes the length, so the place is the word's place in the text, not in a changed copy.
+    /// </summary>
+    public static IReadOnlyList<WordPosition> SplitWithPositions(string normalizedText)
     {
-        var words = new List<string>();
+        var words = new List<WordPosition>();
         foreach (Match match in WordPattern().Matches(normalizedText))
         {
-            words.Add(FixMixedScript(match.Value));
+            words.Add(new WordPosition(FixMixedScript(match.Value), match.Index, match.Length));
         }
 
         return words;

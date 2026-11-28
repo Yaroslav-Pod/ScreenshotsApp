@@ -83,6 +83,16 @@ internal sealed class SearchIndexRepository
             r.Stems))];
     }
 
+    /// <summary>The stored words and stems of one screenshot, or null when it has no search row (not indexed yet, or no words).</summary>
+    public async Task<IndexedWords?> GetAsync(long imageId, CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.OpenRead();
+        return await connection.QuerySingleOrDefaultAsync<IndexedWords>(new CommandDefinition(
+            "SELECT words AS Words, stems AS Stems FROM search_text WHERE image_id = @imageId",
+            new { imageId },
+            cancellationToken: cancellationToken));
+    }
+
     private sealed record CandidateRow(
         long Id,
         string Path,

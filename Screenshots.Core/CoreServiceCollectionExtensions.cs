@@ -42,10 +42,16 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<IRetriever>(sp => new FtsWordRetriever(
             sp.GetRequiredService<SearchIndexRepository>(),
             sp.GetRequiredService<SearchOptions>()));
+        services.AddSingleton(sp => new FoundTextFinder(
+            sp.GetRequiredService<QueryParser>(),
+            sp.GetRequiredService<SearchIndexRepository>(),
+            sp.GetRequiredService<OcrRepository>(),
+            sp.GetRequiredService<SearchOptions>()));
         services.AddSingleton(sp => new SearchService(
             sp.GetRequiredService<QueryParser>(),
             sp.GetServices<IRetriever>(),
-            sp.GetRequiredService<ResultAssembler>()));
+            sp.GetRequiredService<ResultAssembler>(),
+            sp.GetRequiredService<FoundTextFinder>()));
 
         // GetService, not GetRequiredService, for the engine: see the OCR stage below.
         services.AddSingleton(sp => new ScreenshotDetailService(

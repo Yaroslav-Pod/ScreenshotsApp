@@ -60,13 +60,25 @@ public sealed class SearchService
     private readonly QueryParser _parser;
     private readonly IReadOnlyList<IRetriever> _retrievers;
     private readonly ResultAssembler _assembler;
+    private readonly FoundTextFinder _foundTextFinder;
 
-    internal SearchService(QueryParser parser, IEnumerable<IRetriever> retrievers, ResultAssembler assembler)
+    internal SearchService(QueryParser parser, IEnumerable<IRetriever> retrievers, ResultAssembler assembler, FoundTextFinder foundTextFinder)
     {
         _parser = parser;
         _retrievers = [.. retrievers];
         _assembler = assembler;
+        _foundTextFinder = foundTextFinder;
     }
+
+    /// <summary>
+    /// The text of one screenshot with the words of a search marked: what the info panel and Detail show for a search result.
+    /// Reads that screenshot only. Same words and same quote rule as <see cref="SearchAsync"/>, so it is not null exactly for
+    /// the screenshots the search finds. Null when the screenshot does not match, is not indexed (yet), has no text, or the
+    /// index is older than its text.
+    /// </summary>
+    /// <param name="searchText">The text the search was made with (with the space after the last word, if there was one).</param>
+    public Task<FoundText?> FindFoundTextAsync(string searchText, long imageId, CancellationToken cancellationToken = default) =>
+        _foundTextFinder.FindAsync(searchText, imageId, cancellationToken);
 
     /// <summary>
     /// True when <paramref name="text"/> has at least one word the search would look for. Text that has none (empty,

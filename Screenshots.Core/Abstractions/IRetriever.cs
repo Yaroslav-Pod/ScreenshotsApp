@@ -6,7 +6,8 @@ namespace Screenshots.Core.Abstractions;
 /// <param name="Word">The word after normalization.</param>
 /// <param name="Stems">Its stem, or both stems when its language is unclear.</param>
 /// <param name="IsBeingTyped">True for the last word of a text that has no space after it: the user may not be done typing it.</param>
-public sealed record QueryTerm(string Word, IReadOnlyList<string> Stems, bool IsBeingTyped);
+/// <param name="Phrase">0 for a word outside quotes; 1, 2, ... for a word between quotes, numbered by the quoted part it is in.</param>
+public sealed record QueryTerm(string Word, IReadOnlyList<string> Stems, bool IsBeingTyped, int Phrase = 0);
 
 /// <summary>What the user asked for, as words in the order they were typed.</summary>
 public sealed record ParsedQuery(IReadOnlyList<QueryTerm> Terms);
