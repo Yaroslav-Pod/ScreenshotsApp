@@ -76,33 +76,26 @@ public sealed partial class GalleryViewModel : ScreenshotListViewModel
     [RelayCommand]
     private void ResetFilters() => FilterIndex = 0;
 
-    /// <summary>What the gallery's read found besides the screenshots: whether an album exists, and the albums.</summary>
-    private sealed record GalleryRead(
-        GalleryQuery Query,
-        IReadOnlyList<LibraryScreenshot> Screenshots,
-        bool HasAlbums,
-        IReadOnlyList<AlbumOption> Albums)
-        : ListRead(Query, Screenshots);
+    protected override async Task<ListRead> ReadAsync(GalleryQuery requested) =>
+        new(requested, await Library.GetScreenshotsAsync(requested));
 
-    protected override async Task<ListRead> ReadAsync(GalleryQuery requested)
+    // The albums are read with every list, a search included. The Albums view model loads its tree only when its page is
+    // opened or the watcher reports a change, so it cannot tell right after start whether an album exists.
+    protected override async Task<ListContext?> ReadContextAsync()
     {
         var folders = await Library.GetFoldersAsync();
-        var screenshots = await Library.GetScreenshotsAsync(requested);
-
         var albums = folders.Select(f => new AlbumOption(f.Id, FolderName(f.Path), f.Path)).ToList();
-        return new GalleryRead(requested, screenshots, folders.Count > 0, albums);
+        return new ListContext(folders.Count > 0, albums);
     }
 
-    // A search result is not a GalleryRead: it did not read the albums. The Albums view model has them (it reloads
-    // its tree before it reports a change), so the first-run state and the info panel's album names stay right.
     protected override void OnReadApplying(ListRead read) =>
-        HasAlbums = read is GalleryRead gallery ? gallery.HasAlbums : _albums.HasAlbums;
+        HasAlbums = read.Context?.HasAlbums ?? _albums.HasAlbums;
 
     protected override void OnReadApplied(ListRead read)
     {
-        if (read is GalleryRead gallery)
+        if (read.Context is { } context)
         {
-            _albumOptions = gallery.Albums;
+            _albumOptions = context.Albums;
         }
     }
 

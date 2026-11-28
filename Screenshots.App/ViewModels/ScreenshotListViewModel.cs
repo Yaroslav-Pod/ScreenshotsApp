@@ -507,15 +507,25 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
 
     /// <summary>
     /// What a read found: the query it really used (the derived class may drop part of the request) and the screenshots
-    /// in the query's order.
+    /// in the query's order. <see cref="Context"/> is what <see cref="ReadContextAsync"/> found, for a list that has any.
     /// </summary>
-    protected record ListRead(GalleryQuery Query, IReadOnlyList<LibraryScreenshot> Screenshots);
+    protected record ListRead(GalleryQuery Query, IReadOnlyList<LibraryScreenshot> Screenshots, ListContext? Context = null);
+
+    /// <summary>What a list is made of, read together with every list: whether an album exists, and the albums.</summary>
+    protected record ListContext(bool HasAlbums, IReadOnlyList<AlbumOption> Albums);
 
     /// <summary>
     /// Reads the screenshots for <paramref name="requested"/> from the library. It runs on a background thread (the
     /// database drivers finish "async" calls synchronously, so every Core call goes through Task.Run).
     /// </summary>
     protected abstract Task<ListRead> ReadAsync(GalleryQuery requested);
+
+    /// <summary>
+    /// Reads what the list is made of, on the same background thread and for every read, a search as well as the normal
+    /// list, so the state of a search never depends on another page having loaded it first. Null for a list that needs
+    /// nothing besides its screenshots.
+    /// </summary>
+    protected virtual Task<ListContext?> ReadContextAsync() => Task.FromResult<ListContext?>(null);
 
     /// <summary>Called while a read is applied, before the counts are set (on the UI thread, inside <see cref="IsApplying"/>).</summary>
     protected virtual void OnReadApplying(ListRead read)
@@ -671,6 +681,10 @@ public abstract partial class ScreenshotListViewModel : ObservableObject
         CancellationToken cancellationToken)
     {
         var found = search is null ? await ReadAsync(requested) : await ReadSearchAsync(requested, search, cancellationToken);
+        if (await ReadContextAsync() is { } context)
+        {
+            found = found with { Context = context };
+        }
 
         // A search result's tile carries its badge text; the formats were read on the UI thread, so this is safe here.
         IReadOnlyList<ScreenshotItem> built = found is SearchRead searched
