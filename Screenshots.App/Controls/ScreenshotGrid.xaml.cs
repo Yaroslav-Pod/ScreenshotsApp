@@ -40,14 +40,8 @@ public sealed partial class ScreenshotGrid : UserControl
     private readonly DispatcherQueueTimer _reflowTimer;
     private readonly DispatcherQueueTimer _chipTimer;
     private readonly DispatcherQueueTimer _scrollIdleTimer;
-    private readonly DoubleClickDetector _doubleClick = new();
-    private readonly DispatcherQueueTimer _focusTimer;
-    private int _focusAttempts;
-    private int _focusHeld;
-    private bool _focusWithoutSelecting;
-    private ScrollView? _scrollView;
-    private bool _syncingScrollBar;
-    private bool _draggingScrollBar;
+    private readonly TileInteraction _tiles;
+    private readonly ScrollStrip _strip;
     private bool _scrolling;
     private bool _reflowPending;
     private bool _refreshPending;
@@ -71,17 +65,27 @@ public sealed partial class ScreenshotGrid : UserControl
     {
         InitializeComponent();
 
+        _tiles = new TileInteraction(
+            DispatcherQueue,
+            () => ViewModel,
+            new TileHost(
+                () => XamlRoot,
+                () => _ignoreSelectionChanges,
+                SelectTile,
+                () => Tiles.SelectedItem as ScreenshotItem,
+                Open,
+                () => Tiles.IsLoaded && XamlRoot is not null && Tiles.ScrollView?.Content is ItemsRepeater,
+                TileElement,
+                FirstVisibleTileElement,
+                ScrollTowardsTile));
+
+        _strip = new ScrollStrip(TilesScrollBar, () => TileLayout.LineHeight);
+
         // The tile's ItemContainer takes the press for itself, so the gesture events (Tapped, DoubleTapped) are never
         // raised and a handler attached the usual way never hears the press. This one is told about a press that was
         // already handled; the double click is worked out from the presses (Tiles_PointerPressed).
         Tiles.AddHandler(PointerPressedEvent, new PointerEventHandler(Tiles_PointerPressed), handledEventsToo: true);
-        Tiles.GotFocus += Tiles_GotFocus;
-
-        // A drag on the thumb is a series of value changes; the pointer events tell when it starts and ends.
-        TilesScrollBar.AddHandler(PointerPressedEvent, new PointerEventHandler(ScrollBar_PointerPressed), handledEventsToo: true);
-        TilesScrollBar.AddHandler(PointerReleasedEvent, new PointerEventHandler(ScrollBar_PointerEnded), handledEventsToo: true);
-        TilesScrollBar.AddHandler(PointerCanceledEvent, new PointerEventHandler(ScrollBar_PointerEnded), handledEventsToo: true);
-        TilesScrollBar.AddHandler(PointerCaptureLostEvent, new PointerEventHandler(ScrollBar_PointerEnded), handledEventsToo: true);
+        Tiles.GotFocus += (_, e) => _tiles.OnGotFocus(e);
 
         _reflowTimer = DispatcherQueue.CreateTimer();
         _reflowTimer.Interval = ReflowDelay;
@@ -108,19 +112,6 @@ public sealed partial class ScreenshotGrid : UserControl
             }
         };
 
-        // After Back the focus is put on a tile and checked a few times: the frame and the page transition can move it
-        // away once more after the first attempt.
-        _focusTimer = DispatcherQueue.CreateTimer();
-        _focusTimer.Interval = TimeSpan.FromMilliseconds(50);
-        _focusTimer.IsRepeating = true;
-        _focusTimer.Tick += (_, _) =>
-        {
-            if (!AppLifetime.IsShuttingDown)
-            {
-                FocusTick();
-            }
-        };
-
         _scrollIdleTimer = DispatcherQueue.CreateTimer();
         _scrollIdleTimer.Interval = ScrollIdleDelay;
         _scrollIdleTimer.IsRepeating = false;
@@ -130,6 +121,20 @@ public sealed partial class ScreenshotGrid : UserControl
             {
                 SetScrolling(false);
             }
+        };
+
+        // What the strip reports: the view moved, and the thumb was pressed or let go.
+        _strip.ViewChanged += (_, view) => ScrollView_ViewChanged(view);
+        _strip.DragStarted += (_, _) =>
+        {
+            SetScrolling(true);
+            ScrollChip.Opacity = 1;
+            _chipTimer.Stop();
+        };
+        _strip.DragEnded += (_, _) =>
+        {
+            _scrollIdleTimer.Start();
+            _chipTimer.Start();
         };
 
         AppLifetime.ShuttingDown += OnShuttingDown;
@@ -436,13 +441,10 @@ public sealed partial class ScreenshotGrid : UserControl
     // works) and the page's scrollbar, which has a strip of its own, follows the ScrollView.
     private void HookScroll()
     {
-        if (Tiles.ScrollView is { } scrollView && !ReferenceEquals(scrollView, _scrollView))
+        if (Tiles.ScrollView is { } scrollView && !ReferenceEquals(scrollView, _strip.View))
         {
-            _scrollView = scrollView;
             scrollView.VerticalScrollBarVisibility = ScrollingScrollBarVisibility.Hidden;
-            scrollView.ViewChanged += ScrollView_ViewChanged;
-            scrollView.ExtentChanged += (_, _) => SyncScrollBar();
-            SyncScrollBar();
+            _strip.Attach(scrollView);
         }
     }
 
@@ -450,7 +452,7 @@ public sealed partial class ScreenshotGrid : UserControl
     // while this is true; the held work is done once the view has been still for ScrollIdleDelay.
     private void SetScrolling(bool scrolling)
     {
-        if (!scrolling && _draggingScrollBar)
+        if (!scrolling && _strip.IsDragging)
         {
             // The thumb is held still: the user has not finished.
             return;
@@ -475,76 +477,14 @@ public sealed partial class ScreenshotGrid : UserControl
         }
     }
 
-    // Copies the ScrollView's position and sizes to the page's scrollbar. The flag stops the bar's ValueChanged from
-    // sending the same position back to the ScrollView. While the thumb is dragged its value is the user's, not the
-    // ScrollView's: the ScrollView's offset may differ a little from what was asked (the extent is an estimate).
-    private void SyncScrollBar()
-    {
-        if (_scrollView is not { } view)
-        {
-            return;
-        }
-
-        _syncingScrollBar = true;
-        try
-        {
-            var maximum = Math.Max(0, view.ScrollableHeight);
-            TilesScrollBar.Minimum = 0;
-            TilesScrollBar.Maximum = maximum;
-            TilesScrollBar.ViewportSize = view.ViewportHeight;
-            TilesScrollBar.LargeChange = Math.Max(1, view.ViewportHeight);
-            TilesScrollBar.SmallChange = Math.Max(1, TileLayout.LineHeight);
-            TilesScrollBar.IsEnabled = maximum > 0;
-            if (!_draggingScrollBar)
-            {
-                TilesScrollBar.Value = Math.Clamp(view.VerticalOffset, 0, maximum);
-            }
-        }
-        finally
-        {
-            _syncingScrollBar = false;
-        }
-    }
-
-    // The bar was moved by the user (thumb, track click, arrow). Moving the ScrollView raises ViewChanged, which
-    // calls SyncScrollBar; that sets the same value under the flag, so nothing comes back here.
-    private void TilesScrollBar_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
-    {
-        if (_syncingScrollBar || _scrollView is not { } view)
-        {
-            return;
-        }
-
-        view.ScrollTo(view.HorizontalOffset, e.NewValue, new ScrollingScrollOptions(ScrollingAnimationMode.Disabled));
-    }
-
-    private void ScrollBar_PointerPressed(object sender, PointerRoutedEventArgs e)
-    {
-        _draggingScrollBar = true;
-        SetScrolling(true);
-        ScrollChip.Opacity = 1;
-        _chipTimer.Stop();
-    }
-
-    private void ScrollBar_PointerEnded(object sender, PointerRoutedEventArgs e)
-    {
-        if (!_draggingScrollBar)
-        {
-            return;
-        }
-
-        _draggingScrollBar = false;
-        _scrollIdleTimer.Start();
-        _chipTimer.Start();
-    }
+    // The bar was moved by the user; the strip moves the ScrollView (the XAML names this handler).
+    private void TilesScrollBar_ValueChanged(object sender, RangeBaseValueChangedEventArgs e) => _strip.OnValueChanged(e);
 
     // While the view moves, the chip names the group of the first tile in the viewport, sits level with the
     // scrollbar's thumb, and stays until the view stops moving (or the thumb is let go).
     // Restoring the position after a read moves the view too, but that is not the user scrolling.
-    private void ScrollView_ViewChanged(ScrollView sender, object args)
+    private void ScrollView_ViewChanged(ScrollView sender)
     {
-        SyncScrollBar();
-
         if (_ignoreSelectionChanges)
         {
             return;
@@ -562,7 +502,7 @@ public sealed partial class ScreenshotGrid : UserControl
         ScrollChipText.Text = ViewModel.BucketLabel(index);
         PositionChip(sender);
         ScrollChip.Opacity = 1;
-        if (!_draggingScrollBar)
+        if (!_strip.IsDragging)
         {
             _chipTimer.Start();
         }
@@ -646,7 +586,7 @@ public sealed partial class ScreenshotGrid : UserControl
         _reflowTimer.Stop();
         _chipTimer.Stop();
         _scrollIdleTimer.Stop();
-        _focusTimer.Stop();
+        _tiles.Stop();
     }
 
     private void Tiles_SelectionChanged(ItemsView sender, ItemsViewSelectionChangedEventArgs args)
@@ -657,170 +597,84 @@ public sealed partial class ScreenshotGrid : UserControl
         }
     }
 
-    // The tile under a pointer or focus: the first ItemContainer above the element. Its Tag is the screenshot's id
-    // (the template binds it); the container's DataContext is not the item.
-    private static (ItemContainer Container, long Id)? FindTile(object? source)
+    // The press, the focus and Enter are worked out by TileInteraction, which every host of tiles shares.
+    private void Tiles_PointerPressed(object sender, PointerRoutedEventArgs e) => _tiles.OnPointerPressed(e);
+
+    private void Tiles_PreviewKeyDown(object sender, KeyRoutedEventArgs e) => _tiles.OnPreviewKeyDown(e);
+
+    // The tile with this id becomes the selected one (the shared code calls this when a tile gets the focus).
+    private void SelectTile(long id)
     {
-        var element = source as DependencyObject;
-        while (element is not null)
-        {
-            if (element is ItemContainer { Tag: long id } container)
-            {
-                return (container, id);
-            }
-
-            element = VisualTreeHelper.GetParent(element);
-        }
-
-        return null;
-    }
-
-    // Every left press on a tile: the tile gets the keyboard focus (so Enter and the arrow keys act on it; the grid
-    // itself is not a tab stop), and two presses on the same tile within the system's double-click time are a double
-    // click -> Open -> ItemOpened (the page opens Detail). The distance between the presses is not checked: the
-    // system's rectangle is a few pixels, too strict for a thumbnail. The container selects the tile on the first
-    // press; a single click only selects. A press on nothing, or with another button, forgets the first press.
-    private void Tiles_PointerPressed(object sender, PointerRoutedEventArgs e)
-    {
-        var point = e.GetCurrentPoint(null);
-        if (point.Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed || FindTile(e.OriginalSource) is not { } tile)
-        {
-            _doubleClick.Reset();
-            return;
-        }
-
-        tile.Container.Focus(FocusState.Pointer);
-
-        var timeMs = (long)(point.Timestamp / 1000);
-        if (_doubleClick.Press(tile.Id, timeMs, SystemDoubleClick.IntervalMs) && ViewModel.FindItem(tile.Id) is { } item)
-        {
-            Open(item);
-        }
-    }
-
-    // Arrow keys move the focus from tile to tile without selecting. The selected tile follows the focus, so the
-    // accent border (the selection) shows where the keyboard is, and Enter opens that tile.
-    private void Tiles_GotFocus(object sender, RoutedEventArgs e)
-    {
-        if (_ignoreSelectionChanges || _focusWithoutSelecting || FindTile(e.OriginalSource) is not { } tile || ViewModel.SelectedId == tile.Id)
-        {
-            return;
-        }
-
-        var index = ViewModel.IndexOf(tile.Id);
+        var index = ViewModel.IndexOf(id);
         if (index >= 0)
         {
             Tiles.Select(index);
         }
     }
 
-    // Enter -> Open -> ItemOpened (the page opens Detail). The preview event reaches the grid before the tile
-    // that has the focus, which would otherwise use the key itself. The selected tile is opened; with none
-    // selected, the tile that has the focus.
-    private void Tiles_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    // The element of the tile with this id, or null when it is not realized (the shared code focuses it after Back).
+    private UIElement? TileElement(long id)
     {
-        if (e.Key != Windows.System.VirtualKey.Enter)
+        var index = ViewModel.IndexOf(id);
+        return index >= 0 && Tiles.ScrollView?.Content is ItemsRepeater repeater ? repeater.TryGetElement(index) : null;
+    }
+
+    private UIElement? FirstVisibleTileElement() =>
+        Tiles.TryGetItemIndex(0, 0, out var first) && Tiles.ScrollView?.Content is ItemsRepeater repeater
+            ? repeater.TryGetElement(first)
+            : null;
+
+    // One step towards a tile that is not realized, without animation: the grid realizes the tiles around the viewport, so the
+    // tile appears once the view is near it. With nothing realized yet the position is estimated from the tile's place in the
+    // list; otherwise the distance is the tiles between it and the middle of the viewport times the height one tile takes.
+    private void ScrollTowardsTile(long id)
+    {
+        var index = ViewModel.IndexOf(id);
+        if (index < 0 || Tiles.ScrollView is not { } view)
         {
             return;
         }
 
-        var item = Tiles.SelectedItem as ScreenshotItem
-            ?? (FindTile(e.OriginalSource) is { } tile ? ViewModel.FindItem(tile.Id) : null);
-        if (item is not null)
+        var options = new ScrollingScrollOptions(ScrollingAnimationMode.Disabled);
+        if (!Tiles.TryGetItemIndex(0, 0, out var first) || !Tiles.TryGetItemIndex(1, 1, out var last) || last < first)
         {
-            e.Handled = true;
-            Open(item);
+            var target = (index + 0.5) / Math.Max(1, ViewModel.Items.Count) * view.ExtentHeight;
+            view.ScrollTo(view.HorizontalOffset, Math.Max(0, target - (view.ViewportHeight / 2)), options);
+            return;
         }
+
+        var heightPerTile = view.ViewportHeight / (last - first + 1);
+        view.ScrollBy(0, (index - ((first + last) / 2.0)) * heightPerTile, options);
     }
 
     private void Open(ScreenshotItem item) => ItemOpened?.Invoke(this, item.Id);
 
     /// <summary>
-    /// Selects the tile of the view model's <see cref="ScreenshotListViewModel.SelectedId"/> in the grid and scrolls it
-    /// into view when its element exists, for when the page comes back from Detail (which may have ended on another
-    /// screenshot than the one opened). A tile that is not realized is not scrolled to: the grid's
-    /// <c>StartBringItemIntoView</c> throws for it, so the view stays where it was left.
+    /// For when the page comes back from Detail (which may have ended on another screenshot than the one opened): the tile of
+    /// the view model's <see cref="ScreenshotListViewModel.SelectedId"/> is selected, scrolled to even when it is far away and
+    /// not realized, brought into view and given the keyboard focus. Nothing else that gets the focus meanwhile changes the
+    /// selection. It works through the focus timer that <see cref="FocusTile"/> runs, so call that next.
     /// </summary>
     public void ShowViewed()
     {
-        var index = ViewModel.SelectedId is { } id ? ViewModel.IndexOf(id) : -1;
+        if (ViewModel.SelectedId is not { } id)
+        {
+            return;
+        }
+
+        var index = ViewModel.IndexOf(id);
         if (index < 0)
         {
             return;
         }
 
         Tiles.Select(index);
-
-        // After the layout pass of the page that is coming back, when the elements are in the tree again.
-        AppLifetime.Enqueue(DispatcherQueue, DispatcherQueuePriority.Low, () =>
-        {
-            if (Tiles.ScrollView?.Content is ItemsRepeater repeater
-                && repeater.TryGetElement(index) is FrameworkElement { IsLoaded: true } element)
-            {
-                element.StartBringIntoView();
-            }
-        });
+        _tiles.BeginRestore(id);
     }
 
     /// <summary>
     /// Puts the keyboard focus back on a tile, for when the page comes back from Detail: the focus was lost with the page
     /// that left. It goes to the selected tile (or the first visible one) once the layout is in place.
     /// </summary>
-    public void FocusTile()
-    {
-        _focusAttempts = 0;
-        _focusHeld = 0;
-        _focusTimer.Start();
-    }
-
-    // Runs every 50 ms after Back until a tile has had the focus for three ticks in a row, or 30 ticks have passed.
-    private void FocusTick()
-    {
-        _focusAttempts++;
-        _focusHeld = TileHasFocus() || TryFocusTile() ? _focusHeld + 1 : 0;
-        if (_focusHeld >= 3 || _focusAttempts >= 30)
-        {
-            _focusTimer.Stop();
-        }
-    }
-
-    private bool TileHasFocus() =>
-        XamlRoot is not null && FindTile(FocusManager.GetFocusedElement(XamlRoot)) is not null;
-
-    // The selected tile gets the focus when its element exists (it does while it is near the viewport, which is
-    // where the page was left). When it is far away, the first visible tile gets the focus without being selected, so
-    // the arrow keys work and the selection stays; the tile is not scrolled into view, because the grid's
-    // StartBringItemIntoView threw "Element is already the child of another element" for an element that was
-    // not realized.
-    private bool TryFocusTile()
-    {
-        if (!Tiles.IsLoaded || XamlRoot is null || Tiles.ScrollView?.Content is not ItemsRepeater repeater)
-        {
-            return false;
-        }
-
-        var selected = ViewModel.SelectedId is { } id ? ViewModel.IndexOf(id) : -1;
-        var withoutSelecting = false;
-        UIElement? element = selected >= 0 ? repeater.TryGetElement(selected) : null;
-        if (element is null && Tiles.TryGetItemIndex(0, 0, out var first))
-        {
-            element = repeater.TryGetElement(first);
-            withoutSelecting = true;
-        }
-
-        if (element is null)
-        {
-            return false;
-        }
-
-        _focusWithoutSelecting = withoutSelecting;
-        try
-        {
-            return element.Focus(FocusState.Keyboard) && TileHasFocus();
-        }
-        finally
-        {
-            _focusWithoutSelecting = false;
-        }
-    }
+    public void FocusTile() => _tiles.FocusTile();
 }
