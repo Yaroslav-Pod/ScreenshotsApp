@@ -20,6 +20,10 @@ public sealed class IndexingService
     private bool _startedAgain;
     private bool _paused;
 
+    // True once work that a killed run left Processing has been put back. Done once per service, because from then on
+    // every Processing row belongs to this run.
+    private bool _interruptedReset;
+
     // Set once by ShutDownAsync and never cleared. Read without the gate by Raise, so it is volatile.
     private volatile bool _shutDown;
 
@@ -175,10 +179,41 @@ public sealed class IndexingService
 
         await loop;
 
+        // A run that starts paused never starts the loop, so the work a killed run left Processing is put back here.
+        if (!loopWasRunning && !_shutDown)
+        {
+            try
+            {
+                await ResetInterruptedOnceAsync(CancellationToken.None);
+            }
+            catch (Exception)
+            {
+                // Not reset yet: the loop tries again when it starts. A pause must not fail because of it.
+            }
+        }
+
         // A running loop reports its own end; an idle one has nobody to tell the listeners.
         if (!loopWasRunning && !_shutDown)
         {
             Raise(await FinalStatusAsync(error: null));
+        }
+    }
+
+    private async Task ResetInterruptedOnceAsync(CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            if (_interruptedReset)
+            {
+                return;
+            }
+        }
+
+        await _queue.ResetInterruptedAsync(cancellationToken);
+
+        lock (_gate)
+        {
+            _interruptedReset = true;
         }
     }
 
@@ -221,7 +256,7 @@ public sealed class IndexingService
         try
         {
             // Work that was running when the app last stopped is back in the queue.
-            await _queue.ResetInterruptedAsync(cancellationToken);
+            await ResetInterruptedOnceAsync(cancellationToken);
             Raise(await StatusAsync(isRunning: true, lastProcessedId: null, error: null, cancellationToken));
 
             while (true)
