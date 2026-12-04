@@ -84,6 +84,9 @@ internal sealed class StageRunner
 
     private async Task RunStagesAsync(ImageRef image, CancellationToken cancellationToken)
     {
+        // Read before the stages run. If a scan sees the file change meanwhile, the stamp no longer matches the
+        // row and every write below is refused: nothing is recorded for content that is gone.
+        var stamp = await _queue.GetStampAsync(image.Id, cancellationToken);
         var rows = await _queue.GetRowsAsync(image.Id, cancellationToken);
 
         foreach (var stage in _stages)
@@ -95,7 +98,10 @@ internal sealed class StageRunner
             {
                 if (row is null)
                 {
-                    await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Unavailable, null, cancellationToken);
+                    if (!await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Unavailable, null, cancellationToken, stamp))
+                    {
+                        return;
+                    }
                 }
 
                 continue;
@@ -106,7 +112,13 @@ internal sealed class StageRunner
                 continue;
             }
 
-            await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Processing, null, cancellationToken);
+            // A refused write means the screenshot is gone or changed: later stages would build on the old content
+            // (the search index on old OCR lines), so this pass ends here and the next one starts from the new file.
+            if (!await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Processing, null, cancellationToken, stamp))
+            {
+                return;
+            }
+
             try
             {
                 await stage.RunAsync(image, cancellationToken);
@@ -114,18 +126,25 @@ internal sealed class StageRunner
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 // Stopped on purpose: no attempt is counted and the screenshot is picked up again later.
-                await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Pending, null, CancellationToken.None);
+                await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Pending, null, CancellationToken.None, stamp);
                 throw;
             }
             catch (Exception ex)
             {
                 // A stage may fail in any way (corrupt file, locked file). The failure is stored
                 // with its message, not lost, and the other stages and screenshots carry on.
-                await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Failed, ex.Message, cancellationToken);
+                if (!await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Failed, ex.Message, cancellationToken, stamp))
+                {
+                    return;
+                }
+
                 continue;
             }
 
-            await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Done, null, cancellationToken);
+            if (!await _queue.SetStateAsync(image.Id, stage.Name, stage.Version, StageState.Done, null, cancellationToken, stamp))
+            {
+                return;
+            }
         }
     }
 

@@ -176,24 +176,42 @@ internal sealed class StageRepository
             r => new StageRow(r.Stage, (int)r.Version, (StageState)r.Status, (int)r.Attempts, r.LastError));
     }
 
+    /// <summary>The size and modified time a screenshot's row had at some moment; a scan that sees the file change updates them.</summary>
+    public async Task<ImageStamp?> GetStampAsync(long imageId, CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.OpenRead();
+        return await connection.QueryFirstOrDefaultAsync<ImageStamp>(new CommandDefinition(
+            "SELECT size AS Size, mtime AS Mtime FROM images WHERE id = @imageId",
+            new { imageId },
+            cancellationToken: cancellationToken));
+    }
+
     /// <summary>
     /// Records the state of one screenshot in one stage. Failing counts an attempt; finishing clears
     /// the count; moving to a different stage version starts counting again. A screenshot that is no longer in
     /// the library (its row was deleted while a stage ran on it) is ignored: nothing is written and nothing fails.
+    /// With a <paramref name="stamp"/>, the write also needs the screenshot's row to still have that size and modified
+    /// time: a scan that saw the file change in the meantime has cleared the rows, and the state of the old content
+    /// must not come back. Returns whether the row was written.
     /// </summary>
-    public Task SetStateAsync(
+    public async Task<bool> SetStateAsync(
         long imageId,
         string stage,
         int version,
         StageState state,
         string? error,
-        CancellationToken cancellationToken = default) =>
-        _db.WriteAsync(
-            (connection, transaction) => connection.ExecuteAsync(new CommandDefinition(
+        CancellationToken cancellationToken = default,
+        ImageStamp? stamp = null)
+    {
+        var written = 0;
+        await _db.WriteAsync(
+            async (connection, transaction) => written = await connection.ExecuteAsync(new CommandDefinition(
                 """
                 INSERT INTO image_stage (image_id, stage, version, status, attempts, last_error, updated_at)
                 SELECT @imageId, @stage, @version, @status, CASE WHEN @status = @failed THEN 1 ELSE 0 END, @error, @now
-                WHERE EXISTS (SELECT 1 FROM images WHERE id = @imageId)
+                WHERE EXISTS (
+                    SELECT 1 FROM images
+                    WHERE id = @imageId AND (@stampSize IS NULL OR (size = @stampSize AND mtime = @stampMtime)))
                 ON CONFLICT (image_id, stage) DO UPDATE SET
                     attempts = CASE
                         WHEN excluded.status = @done THEN 0
@@ -216,10 +234,14 @@ internal sealed class StageRepository
                     now = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
                     done = (int)StageState.Done,
                     failed = (int)StageState.Failed,
+                    stampSize = stamp?.Size,
+                    stampMtime = stamp?.Mtime,
                 },
                 transaction,
                 cancellationToken: cancellationToken)),
             cancellationToken);
+        return written > 0;
+    }
 
     // A stage is settled for a screenshot when its row is at least as new as the stage and is Done,
     // or Failed with every attempt used. Anything else (no row, older version, Pending, Processing,

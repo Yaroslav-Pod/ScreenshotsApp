@@ -19,6 +19,9 @@ internal enum StageState
     Unavailable = 4,
 }
 
+/// <summary>The size and modified time (Unix milliseconds UTC) of a file as the <c>images</c> row has them.</summary>
+internal sealed record ImageStamp(long Size, long Mtime);
+
 /// <summary>An available stage as the queue queries need to know it.</summary>
 internal sealed record StagePlan(string Name, int Version);
 
