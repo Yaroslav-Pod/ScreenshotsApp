@@ -218,12 +218,13 @@ public sealed class LibraryService
         var known = await _images.GetKnownImagesAsync(folder.Id, cancellationToken);
 
         var plan = ScanPlanner.Plan(onDisk, known);
-        await _images.ApplyScanAsync(folder.Id, plan, cancellationToken);
+        var requeued = await _images.ApplyScanAsync(folder.Id, plan, cancellationToken);
 
         return new ScanReport(plan.Added.Count, plan.Changed.Count, plan.RemovedIds.Count)
         {
             AddedPaths = [.. plan.Added.Select(f => f.Path)],
             ChangedPaths = [.. plan.Changed.Select(c => c.File.Path)],
+            Requeued = requeued,
         };
     }
 }

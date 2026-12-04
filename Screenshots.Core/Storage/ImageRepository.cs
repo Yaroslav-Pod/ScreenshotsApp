@@ -237,9 +237,15 @@ internal sealed class ImageRepository
         return rows.AsList();
     }
 
-    /// <summary>Inserts, updates and deletes the rows of one folder in a single transaction.</summary>
-    public Task ApplyScanAsync(long folderId, ScanPlan plan, CancellationToken cancellationToken = default) =>
-        _db.WriteAsync(
+    /// <summary>
+    /// Inserts, updates and deletes the rows of one folder in a single transaction. Every screenshot of the folder that
+    /// is left and whose queue rows say its file was missing goes back to Pending: the scan has just seen the file.
+    /// Returns how many screenshots that was, also when the plan itself is empty.
+    /// </summary>
+    public async Task<int> ApplyScanAsync(long folderId, ScanPlan plan, CancellationToken cancellationToken = default)
+    {
+        var requeued = 0;
+        await _db.WriteAsync(
             async (connection, transaction) =>
             {
                 await connection.ExecuteAsync(new CommandDefinition(
@@ -280,6 +286,33 @@ internal sealed class ImageRepository
                     plan.RemovedIds.Select(id => new { id }),
                     transaction,
                     cancellationToken: cancellationToken));
+
+                // After the removals, so only screenshots whose file the scan found are put back.
+                var parameters = new
+                {
+                    folderId,
+                    missing = (int)StageState.Missing,
+                    pending = (int)StageState.Pending,
+                    now = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                };
+                requeued = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                    """
+                    SELECT COUNT(DISTINCT image_id) FROM image_stage
+                    WHERE status = @missing AND image_id IN (SELECT id FROM images WHERE folder_id = @folderId)
+                    """,
+                    parameters,
+                    transaction,
+                    cancellationToken: cancellationToken));
+                await connection.ExecuteAsync(new CommandDefinition(
+                    """
+                    UPDATE image_stage SET status = @pending, updated_at = @now
+                    WHERE status = @missing AND image_id IN (SELECT id FROM images WHERE folder_id = @folderId)
+                    """,
+                    parameters,
+                    transaction,
+                    cancellationToken: cancellationToken));
             },
             cancellationToken);
+        return requeued;
+    }
 }

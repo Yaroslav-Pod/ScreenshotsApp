@@ -10,6 +10,7 @@ public sealed class IndexingService
 {
     private readonly StageRunner _runner;
     private readonly StageRepository _queue;
+    private readonly TimeProvider _time;
 
     // Guards the fields below. Start and the loop's decision to stop must not interleave,
     // otherwise a Start that arrives just as the loop finds the queue empty would be lost.
@@ -24,13 +25,17 @@ public sealed class IndexingService
     // every Processing row belongs to this run.
     private bool _interruptedReset;
 
+    // Wakes the loop when the earliest failed screenshot is due again (see LoopAsync). Guarded by _gate.
+    private ITimer? _retryTimer;
+
     // Set once by ShutDownAsync and never cleared. Read without the gate by Raise, so it is volatile.
     private volatile bool _shutDown;
 
-    internal IndexingService(StageRunner runner, StageRepository queue)
+    internal IndexingService(StageRunner runner, StageRepository queue, TimeProvider? time = null)
     {
         _runner = runner;
         _queue = queue;
+        _time = time ?? TimeProvider.System;
     }
 
     /// <summary>
@@ -73,6 +78,8 @@ public sealed class IndexingService
 
             _running = true;
             _startedAgain = false;
+            _retryTimer?.Dispose();
+            _retryTimer = null;
             _cancellation = new CancellationTokenSource();
             var token = _cancellation.Token;
             _loop = Task.Run(() => LoopAsync(token), CancellationToken.None);
@@ -153,6 +160,8 @@ public sealed class IndexingService
         lock (_gate)
         {
             _shutDown = true;
+            _retryTimer?.Dispose();
+            _retryTimer = null;
             _cancellation?.Cancel();
             loop = _loop;
         }
@@ -269,6 +278,10 @@ public sealed class IndexingService
                     continue;
                 }
 
+                // Nothing is due. A failure that still waits is not lost: a timer calls Start when the first one is due.
+                // Read before the lock; if it is stale, the next Start looks at the queue again anyway.
+                var nextRetry = await _runner.GetNextRetryAsync(cancellationToken);
+
                 lock (_gate)
                 {
                     if (_startedAgain)
@@ -279,6 +292,7 @@ public sealed class IndexingService
 
                     _running = false;
                     endedBecauseQueueIsEmpty = true;
+                    ArmRetryTimer(nextRetry);
                     break;
                 }
             }
@@ -304,6 +318,26 @@ public sealed class IndexingService
         }
 
         Raise(await FinalStatusAsync(error));
+    }
+
+    // Called with _gate held. Start does nothing while paused or shut down, so a timer that fires then is harmless.
+    private void ArmRetryTimer(DateTimeOffset? due)
+    {
+        _retryTimer?.Dispose();
+        _retryTimer = null;
+        if (due is null || _shutDown)
+        {
+            return;
+        }
+
+        // At least a second, so a row that is due right now cannot make the loop spin.
+        var wait = due.Value - _time.GetUtcNow();
+        if (wait < TimeSpan.FromSeconds(1))
+        {
+            wait = TimeSpan.FromSeconds(1);
+        }
+
+        _retryTimer = _time.CreateTimer(_ => Start(), null, wait, Timeout.InfiniteTimeSpan);
     }
 
     private async Task<IndexingStatus> StatusAsync(bool isRunning, long? lastProcessedId, string? error, CancellationToken cancellationToken)

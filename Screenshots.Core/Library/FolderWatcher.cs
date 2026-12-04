@@ -547,7 +547,9 @@ public sealed class FolderWatcher : IDisposable
 
     private void Publish(ScanReport report)
     {
-        if (!report.HasChanges)
+        // Screenshots put back in the queue (their file is there again) need the indexing loop, but are no change of
+        // the library: nothing is announced for them.
+        if (!report.HasChanges && report.Requeued == 0)
         {
             return;
         }
@@ -560,6 +562,11 @@ public sealed class FolderWatcher : IDisposable
         catch (Exception ex)
         {
             Fail(ex);
+        }
+
+        if (!report.HasChanges)
+        {
+            return;
         }
 
         try

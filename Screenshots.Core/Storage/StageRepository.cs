@@ -8,11 +8,16 @@ namespace Screenshots.Core.Storage;
 internal sealed class StageRepository
 {
     private readonly Database _db;
+    private readonly TimeProvider _time;
 
-    public StageRepository(Database db)
+    public StageRepository(Database db, TimeProvider? time = null)
     {
         _db = db;
+        _time = time ?? TimeProvider.System;
     }
+
+    /// <summary>The clock every wait of the queue is measured with.</summary>
+    public DateTimeOffset UtcNow => _time.GetUtcNow();
 
     /// <summary>Puts work that was running when the app stopped back in the queue.</summary>
     public Task ResetInterruptedAsync(CancellationToken cancellationToken = default) =>
@@ -33,9 +38,10 @@ internal sealed class StageRepository
         IReadOnlyList<StagePlan> availableStages,
         int maxAttempts,
         CancellationToken cancellationToken = default,
-        IReadOnlyList<string>? firstPaths = null)
+        IReadOnlyList<string>? firstPaths = null,
+        IReadOnlyList<TimeSpan>? retryDelays = null)
     {
-        var (condition, parameters) = BuildNeedsWork(availableStages, maxAttempts);
+        var (condition, parameters) = BuildNeedsWork(availableStages, maxAttempts, retryDelays, _time.GetUtcNow());
 
         // Screenshots at these paths (that still have work) go before the others. Each path is a parameter, so
         // the list is limited: the caller keeps it short.
@@ -64,9 +70,10 @@ internal sealed class StageRepository
     public async Task<int> CountRemainingAsync(
         IReadOnlyList<StagePlan> availableStages,
         int maxAttempts,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<TimeSpan>? retryDelays = null)
     {
-        var (condition, parameters) = BuildNeedsWork(availableStages, maxAttempts);
+        var (condition, parameters) = BuildNeedsWork(availableStages, maxAttempts, retryDelays, _time.GetUtcNow());
 
         using var connection = _db.OpenRead();
         return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
@@ -127,7 +134,8 @@ internal sealed class StageRepository
 
     /// <summary>
     /// Puts every Failed row that used all its attempts back to Pending with the attempts at zero, so the loop takes
-    /// it again. Returns how many screenshots had such a row. Done rows and rows with attempts left are not touched.
+    /// it again. Returns how many screenshots had such a row. Done rows are not touched; a Failed row with attempts left
+    /// keeps its attempts but stops waiting, so it is taken again at once.
     /// </summary>
     public async Task<int> ResetFailedAsync(int maxAttempts, CancellationToken cancellationToken = default)
     {
@@ -140,7 +148,7 @@ internal sealed class StageRepository
                     failed = (int)StageState.Failed,
                     pending = (int)StageState.Pending,
                     maxAttempts,
-                    now = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                    now = _time.GetUtcNow().ToUnixTimeSeconds(),
                 };
 
                 screenshots = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
@@ -157,6 +165,13 @@ internal sealed class StageRepository
                     parameters,
                     transaction,
                     cancellationToken: cancellationToken));
+
+                // Rows that still have attempts left only wait for their delay: make them due.
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "UPDATE image_stage SET updated_at = 0 WHERE status = @failed AND attempts < @maxAttempts",
+                    parameters,
+                    transaction,
+                    cancellationToken: cancellationToken));
             },
             cancellationToken);
         return screenshots;
@@ -167,13 +182,13 @@ internal sealed class StageRepository
     {
         using var connection = _db.OpenRead();
         var rows = await connection.QueryAsync<RawRow>(new CommandDefinition(
-            "SELECT stage AS Stage, version AS Version, status AS Status, attempts AS Attempts, last_error AS LastError FROM image_stage WHERE image_id = @imageId",
+            "SELECT stage AS Stage, version AS Version, status AS Status, attempts AS Attempts, last_error AS LastError, updated_at AS UpdatedAt FROM image_stage WHERE image_id = @imageId",
             new { imageId },
             cancellationToken: cancellationToken));
 
         return rows.ToDictionary(
             r => r.Stage,
-            r => new StageRow(r.Stage, (int)r.Version, (StageState)r.Status, (int)r.Attempts, r.LastError));
+            r => new StageRow(r.Stage, (int)r.Version, (StageState)r.Status, (int)r.Attempts, r.LastError, r.UpdatedAt));
     }
 
     /// <summary>The size and modified time a screenshot's row had at some moment; a scan that sees the file change updates them.</summary>
@@ -214,7 +229,7 @@ internal sealed class StageRepository
                     WHERE id = @imageId AND (@stampSize IS NULL OR (size = @stampSize AND mtime = @stampMtime)))
                 ON CONFLICT (image_id, stage) DO UPDATE SET
                     attempts = CASE
-                        WHEN excluded.status = @done THEN 0
+                        WHEN excluded.status IN (@done, @missing) THEN 0
                         WHEN image_stage.version <> excluded.version THEN (CASE WHEN excluded.status = @failed THEN 1 ELSE 0 END)
                         WHEN excluded.status = @failed THEN image_stage.attempts + 1
                         ELSE image_stage.attempts
@@ -231,9 +246,10 @@ internal sealed class StageRepository
                     version,
                     status = (int)state,
                     error,
-                    now = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                    now = _time.GetUtcNow().ToUnixTimeSeconds(),
                     done = (int)StageState.Done,
                     failed = (int)StageState.Failed,
+                    missing = (int)StageState.Missing,
                     stampSize = stamp?.Size,
                     stampMtime = stamp?.Mtime,
                 },
@@ -243,18 +259,24 @@ internal sealed class StageRepository
         return written > 0;
     }
 
-    // A stage is settled for a screenshot when its row is at least as new as the stage and is Done,
-    // or Failed with every attempt used. Anything else (no row, older version, Pending, Processing,
+    // A stage is settled for a screenshot when its row is at least as new as the stage and is Done, Missing
+    // (the file is gone; the next scan decides), or Failed with every attempt used. Anything else (no row, older version, Pending, Processing,
     // Unavailable, Failed with attempts left) is work. The text is built from constants and the
     // position in the list; the stage names and versions travel as parameters.
+    // A Failed row with attempts left also counts as settled while its wait is not over: it is not work yet. The wait
+    // depends on the attempts used (retryDelays[attempts - 1]); the delays travel as parameters, in seconds.
     private static (string Condition, DynamicParameters Parameters) BuildNeedsWork(
         IReadOnlyList<StagePlan> stages,
-        int maxAttempts)
+        int maxAttempts,
+        IReadOnlyList<TimeSpan>? retryDelays,
+        DateTimeOffset now)
     {
         var parameters = new DynamicParameters();
         parameters.Add("maxAttempts", maxAttempts);
         parameters.Add("done", (int)StageState.Done);
         parameters.Add("failed", (int)StageState.Failed);
+        parameters.Add("missing", (int)StageState.Missing);
+        var waiting = WaitingCondition(parameters, retryDelays, now);
 
         if (stages.Count == 0)
         {
@@ -272,12 +294,80 @@ internal sealed class StageRepository
                 NOT EXISTS (
                     SELECT 1 FROM image_stage s
                     WHERE s.image_id = i.id AND s.stage = @stage{n} AND s.version >= @version{n}
-                      AND (s.status = @done OR (s.status = @failed AND s.attempts >= @maxAttempts)))
+                      AND (s.status = @done OR s.status = @missing OR (s.status = @failed AND s.attempts >= @maxAttempts){waiting}))
                 """);
         }
 
         return (string.Join(" OR ", conditions), parameters);
     }
 
-    private sealed record RawRow(string Stage, long Version, long Status, long Attempts, string? LastError);
+    // The SQL for "this Failed row still waits", starting with " OR " so it can be appended to a list of settled cases.
+    // Empty without delays. The text is built from constants and the position in the list.
+    private static string WaitingCondition(DynamicParameters parameters, IReadOnlyList<TimeSpan>? retryDelays, DateTimeOffset now)
+    {
+        if (retryDelays is not { Count: > 0 })
+        {
+            return string.Empty;
+        }
+
+        parameters.Add("now", now.ToUnixTimeSeconds());
+        var cases = new List<string>();
+        for (var index = 0; index < retryDelays.Count; index++)
+        {
+            var n = index.ToString(CultureInfo.InvariantCulture);
+            parameters.Add("retry" + n, (long)retryDelays[index].TotalSeconds);
+            cases.Add($"WHEN {index + 1} THEN @retry{n}");
+        }
+
+        return $" OR (s.status = @failed AND s.updated_at + CASE s.attempts {string.Join(" ", cases)} ELSE 0 END > @now)";
+    }
+
+    /// <summary>
+    /// When the first Failed row with attempts left of one of the given stages is due again, or null when none waits.
+    /// A row that is already due is work and is found by <see cref="FindNextAsync"/>, so this is for an empty queue.
+    /// </summary>
+    public async Task<DateTimeOffset?> NextRetryAsync(
+        IReadOnlyList<StagePlan> availableStages,
+        int maxAttempts,
+        IReadOnlyList<TimeSpan> retryDelays,
+        CancellationToken cancellationToken = default)
+    {
+        if (availableStages.Count == 0 || retryDelays.Count == 0)
+        {
+            return null;
+        }
+
+        var parameters = new DynamicParameters();
+        parameters.Add("failed", (int)StageState.Failed);
+        parameters.Add("maxAttempts", maxAttempts);
+        var cases = new List<string>();
+        for (var index = 0; index < retryDelays.Count; index++)
+        {
+            var n = index.ToString(CultureInfo.InvariantCulture);
+            parameters.Add("retry" + n, (long)retryDelays[index].TotalSeconds);
+            cases.Add($"WHEN {index + 1} THEN @retry{n}");
+        }
+
+        var stages = new List<string>();
+        for (var index = 0; index < availableStages.Count; index++)
+        {
+            var n = index.ToString(CultureInfo.InvariantCulture);
+            parameters.Add("stage" + n, availableStages[index].Name);
+            parameters.Add("version" + n, availableStages[index].Version);
+            stages.Add($"(s.stage = @stage{n} AND s.version >= @version{n})");
+        }
+
+        using var connection = _db.OpenRead();
+        var due = await connection.ExecuteScalarAsync<long?>(new CommandDefinition(
+            $"""
+            SELECT MIN(s.updated_at + CASE s.attempts {string.Join(" ", cases)} ELSE 0 END)
+            FROM image_stage s
+            WHERE s.status = @failed AND s.attempts < @maxAttempts AND ({string.Join(" OR ", stages)})
+            """,
+            parameters,
+            cancellationToken: cancellationToken));
+        return due is null ? null : DateTimeOffset.FromUnixTimeSeconds(due.Value);
+    }
+
+    private sealed record RawRow(string Stage, long Version, long Status, long Attempts, string? LastError, long UpdatedAt);
 }

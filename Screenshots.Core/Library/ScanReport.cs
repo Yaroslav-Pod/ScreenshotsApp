@@ -9,6 +9,9 @@ public sealed record ScanReport(int Added, int Changed, int Removed)
     /// <summary>Full paths of the files whose size or modified time differed from the stored row.</summary>
     public IReadOnlyList<string> ChangedPaths { get; init; } = [];
 
+    /// <summary>How many screenshots the scan put back in the queue because their file was found again (see <c>StageState.Missing</c>). Not part of equality.</summary>
+    public int Requeued { get; init; }
+
     /// <summary>True when the scan added, changed or removed anything.</summary>
     public bool HasChanges => Added + Changed + Removed > 0;
 
@@ -24,5 +27,6 @@ public sealed record ScanReport(int Added, int Changed, int Removed)
         {
             AddedPaths = [.. AddedPaths, .. other.AddedPaths],
             ChangedPaths = [.. ChangedPaths, .. other.ChangedPaths],
+            Requeued = Requeued + other.Requeued,
         };
 }

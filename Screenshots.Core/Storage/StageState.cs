@@ -17,6 +17,9 @@ internal enum StageState
 
     /// <summary>The stage could not run because something it needs is missing.</summary>
     Unavailable = 4,
+
+    /// <summary>The screenshot's file is not on the disk. Settled until the album's next scan removes the screenshot or finds the file again.</summary>
+    Missing = 5,
 }
 
 /// <summary>The size and modified time (Unix milliseconds UTC) of a file as the <c>images</c> row has them.</summary>
@@ -26,4 +29,4 @@ internal sealed record ImageStamp(long Size, long Mtime);
 internal sealed record StagePlan(string Name, int Version);
 
 /// <summary>One <c>image_stage</c> row.</summary>
-internal sealed record StageRow(string Stage, int Version, StageState State, int Attempts, string? LastError);
+internal sealed record StageRow(string Stage, int Version, StageState State, int Attempts, string? LastError, long UpdatedAt = 0);
