@@ -261,6 +261,20 @@ internal sealed class ImageRepository
                     transaction,
                     cancellationToken: cancellationToken));
 
+                // What was read from the old file must not stay searchable while the new one waits for its stages
+                // (or for the OCR model): the recognized lines and the search text go too, and the trigger on
+                // search_text removes the search index row.
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "DELETE FROM ocr_lines WHERE image_id = @Id",
+                    plan.Changed.Select(c => new { c.Id }),
+                    transaction,
+                    cancellationToken: cancellationToken));
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "DELETE FROM search_text WHERE image_id = @Id",
+                    plan.Changed.Select(c => new { c.Id }),
+                    transaction,
+                    cancellationToken: cancellationToken));
+
                 await connection.ExecuteAsync(new CommandDefinition(
                     "DELETE FROM images WHERE id = @id",
                     plan.RemovedIds.Select(id => new { id }),
