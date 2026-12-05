@@ -47,7 +47,15 @@ namespace Screenshots.App
                 ("albums", AlbumsSelection, AlbumsBar),
                 ("settings", SettingsSelection, SettingsBar),
             ];
+
+            // Debugger only. Stopped at the first close request: this handler is added before the app's own Closing
+            // handler (which starts the shutdown), so it runs first and the timer never outlives the window.
+            _lagProbe = UiLagProbe.StartIfDebugging(DispatcherQueue);
+            AppWindow.Closing += (_, _) => _lagProbe?.Stop();
+            Closed += (_, _) => _lagProbe?.Stop();
         }
+
+        private readonly UiLagProbe? _lagProbe;
 
         // The theme goes on the root element (Application.RequestedTheme cannot change while the app runs). The title
         // bar's caption buttons are drawn by the system, so they get the theme through AppWindowTitleBar.PreferredTheme.
