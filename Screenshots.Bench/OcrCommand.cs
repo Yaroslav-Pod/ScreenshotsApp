@@ -51,8 +51,19 @@ internal static class OcrCommand
         var failures = 0;
         var timings = new List<double>();
         var totalLines = 0;
+        using var process = Process.GetCurrentProcess();
+        TimeSpan cpuAfterFirst = default;
+        long wallAfterFirst = 0;
         for (var index = 0; index < files.Count; index++)
         {
+            if (index == 1)
+            {
+                // CPU is counted from here, so loading the models with the first file is left out.
+                process.Refresh();
+                cpuAfterFirst = process.TotalProcessorTime;
+                wallAfterFirst = Stopwatch.GetTimestamp();
+            }
+
             var file = files[index];
             var started = Stopwatch.GetTimestamp();
             try
@@ -80,7 +91,7 @@ internal static class OcrCommand
             }
         }
 
-        using var process = Process.GetCurrentProcess();
+        process.Refresh();
         Console.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
             $"Done: {files.Count - failures} read, {failures} failed, {totalLines} lines."));
@@ -89,6 +100,13 @@ internal static class OcrCommand
             Console.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"Time per file after the first: mean {timings.Average():F0} ms, max {timings.Max():F0} ms."));
+
+            // Share of the whole machine: 100% means every logical core was busy all the time.
+            var cpu = (process.TotalProcessorTime - cpuAfterFirst).TotalMilliseconds;
+            var wall = Stopwatch.GetElapsedTime(wallAfterFirst).TotalMilliseconds;
+            Console.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"CPU after the first file: {cpu / wall / Environment.ProcessorCount * 100:F0}% of {Environment.ProcessorCount} logical cores ({cpu / wall:F1} cores busy on average)."));
         }
 
         Console.WriteLine(string.Create(
