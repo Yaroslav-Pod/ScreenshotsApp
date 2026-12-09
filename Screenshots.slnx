@@ -15,5 +15,6 @@
   </Project>
   <Project Path="Screenshots.Bench/Screenshots.Bench.csproj" />
   <Project Path="Screenshots.Core/Screenshots.Core.csproj" />
+  <Project Path="Screenshots.Core.Tests/Screenshots.Core.Tests.csproj" />
   <Project Path="Screenshots.Ocr.Onnx/Screenshots.Ocr.Onnx.csproj" />
 </Solution>

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- xUnit tests for Screenshots.Core. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Screenshots.Core.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Test host that dotnet test / Visual Studio use to run tests. -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <!-- The test framework: [Fact], [Theory], Assert. -->
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <!-- Adapter that lets the test host discover and run xUnit tests. -->
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Lets every test file use [Fact] and Assert without its own using line. -->
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Screenshots.Core\Screenshots.Core.csproj" />
+  </ItemGroup>
+</Project>
