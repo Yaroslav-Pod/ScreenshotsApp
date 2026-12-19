@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1" MembersFormat="NameAndType">
+  <Class Name="Screenshots.Core.Library.LibraryService">
+    <Position X="0.3" Y="0.30" Width="3.9" />
+    <Members>
+      <Method Name="new" Hidden="true" />
+      <Method Name="LibraryService" Hidden="true" />
+      <Method Name="RaiseFoldersChanged" Hidden="true" />
+      <Method Name="ScanOneCoreAsync" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>Library\LibraryService.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="Screenshots.Core.Library.FolderWatcher">
+    <Position X="4.6" Y="0.30" Width="3.9" />
+    <Members>
+      <Method Name="new" Hidden="true" />
+      <Method Name="FolderWatcher" Hidden="true" />
+      <Method Name="StartupAsync" Hidden="true" />
+      <Method Name="OnFoldersChanged" Hidden="true" />
+      <Method Name="OnCheckTimer" Hidden="true" />
+      <Method Name="SyncAsync" Hidden="true" />
+      <Method Name="WaitAsync" Hidden="true" />
+      <Method Name="SyncAlbum" Hidden="true" />
+      <Method Name="HasWatcher" Hidden="true" />
+      <Method Name="ApplyWatcher" Hidden="true" />
+      <Method Name="OnFileEvent" Hidden="true" />
+      <Method Name="OnWatcherError" Hidden="true" />
+      <Method Name="ScheduleScan" Hidden="true" />
+      <Method Name="OnTimer" Hidden="true" />
+      <Method Name="RunAlbumAsync" Hidden="true" />
+      <Method Name="WaitUntilCompleteAsync" Hidden="true" />
+      <Method Name="ReadSize" Hidden="true" />
+      <Method Name="Publish" Hidden="true" />
+      <Method Name="Fail" Hidden="true" />
+      <Method Name="Track" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>Library\FolderWatcher.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Field Name="_library" />
+      <Field Name="_indexing" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="Screenshots.Core.Pipeline.IndexingService">
+    <Position X="4.6" Y="3.97" Width="3.9" />
+    <Members>
+      <Method Name="new" Hidden="true" />
+      <Method Name="IndexingService" Hidden="true" />
+      <Method Name="PrioritizedSnapshot" Hidden="true" />
+      <Method Name="Forget" Hidden="true" />
+      <Method Name="ResetInterruptedOnceAsync" Hidden="true" />
+      <Method Name="LoopAsync" Hidden="true" />
+      <Method Name="ArmRetryTimer" Hidden="true" />
+      <Method Name="StatusAsync" Hidden="true" />
+      <Method Name="FinalStatusAsync" Hidden="true" />
+      <Method Name="Raise" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>Pipeline\IndexingService.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Field Name="_runner" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="Screenshots.Core.Pipeline.StageRunner">
+    <Position X="0.3" Y="4.77" Width="3.9" />
+    <Members>
+      <Method Name="StageRunner" Hidden="true" />
+      <Method Name="AvailablePlans" Hidden="true" />
+      <Method Name="RunStagesAsync" Hidden="true" />
+      <Method Name="NeedsRun" Hidden="true" />
+      <Method Name="IsWaiting" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>Pipeline\StageRunner.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>

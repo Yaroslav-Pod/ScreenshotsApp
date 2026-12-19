@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1" MembersFormat="NameAndType">
+  <Class Name="Screenshots.Ocr.Onnx.PaddleOcrEngine">
+    <Position X="0.3" Y="0.30" Width="3.9" />
+    <Members>
+      <Method Name="new" Hidden="true" />
+      <Method Name="PaddleOcrEngine" Hidden="true" />
+      <Method Name="OnModelsChanged" Hidden="true" />
+      <Method Name="EnsureLoaded" Hidden="true" />
+      <Method Name="Load" Hidden="true" />
+      <Method Name="WriteDictionary" Hidden="true" />
+      <Method Name="GroupIntoReadingOrder" Hidden="true" />
+      <Method Name="FileStamp" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>PaddleOcrEngine.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>

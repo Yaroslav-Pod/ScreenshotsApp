@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1" MembersFormat="NameAndType">
+  <Class Name="Screenshots.Core.Stages.OcrStage">
+    <Position X="0.3" Y="0.30" Width="3.9" />
+    <Members>
+      <Method Name="OcrStage" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>Stages\OcrStage.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="Screenshots.Core.Packs.ModelStore">
+    <Position X="4.6" Y="0.30" Width="3.9" />
+    <Members>
+      <Method Name="new" Hidden="true" />
+      <Method Name="DownloadCoreAsync" Hidden="true" />
+      <Method Name="ImportCoreAsync" Hidden="true" />
+      <Method Name="DeleteLeftoverPartFiles" Hidden="true" />
+      <Method Name="RaiseModelsChanged" Hidden="true" />
+      <Method Name="Install" Hidden="true" />
+      <Method Name="NewTempPath" Hidden="true" />
+      <Method Name="HashHex" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>Packs\ModelStore.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>

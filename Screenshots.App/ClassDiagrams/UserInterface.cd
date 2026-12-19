@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1" MembersFormat="NameAndType">
+  <Class Name="Screenshots.App.MainWindow">
+    <Position X="0.3" Y="0.30" Width="3.9" />
+    <Members>
+      <Method Name="readonly" Hidden="true" />
+      <Method Name="MainWindow" Hidden="true" />
+      <Method Name="ApplyTheme" Hidden="true" />
+      <Method Name="ApplyMinimumSize" Hidden="true" />
+      <Method Name="PageFor" Hidden="true" />
+      <Method Name="typeof" Hidden="true" />
+      <Method Name="TagFor" Hidden="true" />
+      <Method Name="Rail_Click" Hidden="true" />
+      <Method Name="ContentFrame_Navigated" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>MainWindow.xaml.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="Screenshots.App.ViewModels.GalleryViewModel">
+    <Position X="4.6" Y="0.30" Width="3.9" />
+    <Members>
+      <Method Name="GalleryViewModel" Hidden="true" />
+      <Method Name="LoadAsync" Hidden="true" />
+      <Method Name="ResetFilters" Hidden="true" />
+      <Method Name="FolderName" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>ViewModels\GalleryViewModel.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Field Name="_albums" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="Screenshots.App.ViewModels.AlbumsViewModel">
+    <Position X="0.3" Y="3.53" Width="3.9" />
+    <Members>
+      <Method Name="new" Hidden="true" />
+      <Method Name="AlbumsViewModel" Hidden="true" />
+      <Method Name="OnWatcherEvent" Hidden="true" />
+      <Method Name="OnShuttingDown" Hidden="true" />
+      <Method Name="OnWatcherChanged" Hidden="true" />
+      <Method Name="ReloadAfterWatcherAsync" Hidden="true" />
+      <Method Name="CanRun" Hidden="true" />
+      <Method Name="OnFilterTextChanged" Hidden="true" />
+      <Method Name="LoadAlbumsAsync" Hidden="true" />
+      <Method Name="AddFolderAsync" Hidden="true" />
+      <Method Name="RescanAlbumAsync" Hidden="true" />
+      <Method Name="CanRescanAll" Hidden="true" />
+      <Method Name="RescanAllAsync" Hidden="true" />
+      <Method Name="RemoveAlbumAsync" Hidden="true" />
+      <Method Name="ShowInExplorerAsync" Hidden="true" />
+      <Method Name="RunWithIndexingStoppedAsync" Hidden="true" />
+      <Method Name="ReloadAlbumsAsync" Hidden="true" />
+      <Method Name="ApplyFilter" Hidden="true" />
+      <Method Name="ToNode" Hidden="true" />
+      <Method Name="CollectExpanded" Hidden="true" />
+      <Method Name="Find" Hidden="true" />
+      <Method Name="RunBusyAsync" Hidden="true" />
+      <Method Name="ShowScanReport" Hidden="true" />
+      <Method Name="ShowFolderMissing" Hidden="true" />
+      <Method Name="ShowMessage" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>ViewModels\AlbumsViewModel.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="Screenshots.App.ViewModels.DetailViewModel">
+    <Position X="4.6" Y="3.89" Width="3.9" />
+    <Members>
+      <Method Name="new" Hidden="true" />
+      <Method Name="DetailViewModel" Hidden="true" />
+      <Method Name="StopFollowing" Hidden="true" />
+      <Method Name="OnShuttingDown" Hidden="true" />
+      <Method Name="Previous" Hidden="true" />
+      <Method Name="Next" Hidden="true" />
+      <Method Name="Show" Hidden="true" />
+      <Method Name="ShowNotFound" Hidden="true" />
+      <Method Name="ShowFacts" Hidden="true" />
+      <Method Name="ShowPictureAsync" Hidden="true" />
+      <Method Name="UpdateNavigation" Hidden="true" />
+      <Method Name="RebuildStrip" Hidden="true" />
+      <Method Name="RemoveFromList" Hidden="true" />
+      <Method Name="OnIndexingStatusChanged" Hidden="true" />
+      <Method Name="ReloadAfterBackgroundWork" Hidden="true" />
+      <Method Name="OnLibraryChanged" Hidden="true" />
+      <Method Name="DropRemovedAsync" Hidden="true" />
+      <Method Name="LoadAsync" Hidden="true" />
+      <Method Name="Apply" Hidden="true" />
+      <Method Name="BoxesOf" Hidden="true" />
+      <Method Name="ContinueWalkAfterMissing" Hidden="true" />
+      <Method Name="CopyTextAsync" Hidden="true" />
+      <Method Name="ShowInExplorer" Hidden="true" />
+      <Method Name="ShowError" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>ViewModels\DetailViewModel.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Field Name="_albumsViewModel" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="Screenshots.App.ViewModels.SettingsViewModel">
+    <Position X="0.3" Y="10.06" Width="3.9" />
+    <Members>
+      <Method Name="new" Hidden="true" />
+      <Method Name="SettingsViewModel" Hidden="true" />
+      <Method Name="OnThemeIndexChanged" Hidden="true" />
+      <Method Name="OnStatusChanged" Hidden="true" />
+      <Method Name="RequestRefresh" Hidden="true" />
+      <Method Name="RefreshLoopAsync" Hidden="true" />
+      <Method Name="ReadAndApplyAsync" Hidden="true" />
+      <Method Name="CanRetry" Hidden="true" />
+      <Method Name="RetryAsync" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>ViewModels\SettingsViewModel.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>

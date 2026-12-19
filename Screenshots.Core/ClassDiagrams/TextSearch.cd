@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ClassDiagram MajorVersion="1" MinorVersion="1" MembersFormat="NameAndType">
+  <Class Name="Screenshots.Core.Stages.SearchIndexStage">
+    <Position X="0.3" Y="0.30" Width="3.9" />
+    <Members>
+      <Method Name="SearchIndexStage" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>Stages\SearchIndexStage.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Field Name="_analyzer" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="Screenshots.Core.Search.SearchService">
+    <Position X="4.6" Y="0.30" Width="3.9" />
+    <Members>
+      <Method Name="SearchService" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>Search\SearchService.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Field Name="_parser" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="Screenshots.Core.Search.QueryParser">
+    <Position X="4.6" Y="2.71" Width="3.9" />
+    <Members>
+      <Method Name="QueryParser" Hidden="true" />
+      <Method Name="EndsInWordCharacter" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>Search\QueryParser.cs</FileName>
+    </TypeIdentifier>
+    <ShowAsAssociation>
+      <Field Name="_analyzer" />
+    </ShowAsAssociation>
+  </Class>
+  <Class Name="Screenshots.Core.Search.TextAnalyzer">
+    <Position X="0.3" Y="3.23" Width="3.9" />
+    <Members>
+      <Method Name="TextAnalyzer" Hidden="true" />
+      <Method Name="Analyze" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>Search\TextAnalyzer.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="Screenshots.Core.Search.MatchScorer">
+    <Position X="4.6" Y="4.68" Width="3.9" />
+    <Members>
+      <Method Name="AreSimilar" Hidden="true" />
+      <Method Name="PhrasesAreThere" Hidden="true" />
+      <Method Name="PhraseIsThere" Hidden="true" />
+      <Method Name="FoundPositions" Hidden="true" />
+      <Method Name="QualityOf" Hidden="true" />
+      <Method Name="OneWordKind" Hidden="true" />
+      <Method Name="LongestRun" Hidden="true" />
+      <Method Name="BestChain" Hidden="true" />
+    </Members>
+    <Compartments>
+      <Compartment Name="Fields" Collapsed="true" />
+      <Compartment Name="Nested Types" Collapsed="true" />
+    </Compartments>
+    <TypeIdentifier>
+      <FileName>Search\MatchScorer.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Font Name="Segoe UI" Size="9" />
+</ClassDiagram>
