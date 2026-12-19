@@ -22,4 +22,14 @@
           CopyToOutputDirectory="PreserveNewest"
           Visible="false" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The Visual C++ runtime that onnxruntime.dll needs (MSVCP140, MSVCP140_1, VCRUNTIME140, VCRUNTIME140_1), copied
+         next to the program so the MSIX runs on a PC without the Visual C++ Redistributable (found in T26 on a clean
+         Windows Sandbox). Taken from the Visual Studio redist folder (Microsoft.VC145.CRT, x64); app-local copies of
+         these DLLs are allowed by Microsoft's redistribution terms. -->
+    <None Include="native/win-x64/*.dll"
+          Link="%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          Visible="false" />
+  </ItemGroup>
 </Project>
